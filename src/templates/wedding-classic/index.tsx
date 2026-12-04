@@ -1,6 +1,6 @@
 import type { TemplateProps } from '../../data/schema';
 
-export function WeddingClassic({ name, relationship, duration, width, height, opacity, blur, letterSpacingEm }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
+export function WeddingClassic({ name, relationship, width, height, opacity, blur, letterSpacingEm }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
   return (
     <div
       style={{
@@ -26,7 +26,8 @@ export function WeddingClassic({ name, relationship, duration, width, height, op
           lineHeight: 1.1,
           textShadow: '0 0 6px rgba(0,0,0,0.5)',
           marginBottom: 20,
-          letterSpacing: letterSpacingEm !== undefined ? `${letterSpacingEm}em` : '3px',
+          letterSpacing: `${letterSpacingEm}em`,
+          paddingLeft: `${letterSpacingEm}em`,
         }}
       >
         {name}
@@ -40,7 +41,8 @@ export function WeddingClassic({ name, relationship, duration, width, height, op
           color: '#FFFFFF',
           textAlign: 'center',
           textShadow: '0 0 6px rgba(0,0,0,0.5)',
-          letterSpacing: letterSpacingEm !== undefined ? `${letterSpacingEm}em` : '1px',
+          letterSpacing: `${letterSpacingEm}em`,
+          paddingLeft: `${letterSpacingEm}em`,
         }}
       >
         {relationship}

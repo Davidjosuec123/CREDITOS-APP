@@ -1,6 +1,6 @@
 import type { TemplateId } from '../data/schema';
 import { getTemplate } from '../templates/registry';
-import { fadeOnValues } from '../templates/fadeon';
+import { fadeOnValues, type FadeOnConfig } from '../templates/fadeon';
 import { useCurrentFrame } from 'remotion';
 import { WIDTH, HEIGHT, FPS } from '../data/schema';
 
@@ -12,24 +12,21 @@ export interface CreditCompositionProps {
   name: string;
   relationship: string;
   duration: number;
-  // Fade On animation parameters (computed from useCurrentFrame)
-  opacity?: number;
-  blur?: number;
-  letterSpacingEm?: number;
+  /** Ajustes opcionales de la animación de entrada (Fase 4). */
+  animation?: Partial<FadeOnConfig>;
 }
 
 export function CreditComposition(props: CreditCompositionProps) {
-  const { template, name, relationship, duration } = props;
-  const Template = getTemplate(template)?.component;
+  const { template, name, relationship, duration, animation } = props;
+  // Hooks siempre incondicionales, antes de cualquier return.
+  const frame = useCurrentFrame();
 
+  const Template = getTemplate(template)?.component;
   if (!Template) {
     return null;
   }
 
-  // Compute Fade On animation values based on current frame
-  const frame = useCurrentFrame();
-  const totalFrames = Math.max(1, duration * FPS);
-  const { opacity, blur, letterSpacingEm } = fadeOnValues(frame, totalFrames);
+  const { opacity, blur, letterSpacingEm } = fadeOnValues(frame, FPS, animation);
 
   return (
     <div

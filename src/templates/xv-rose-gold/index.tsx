@@ -26,7 +26,8 @@ export function XVRoseGold({ name, relationship, width, height, opacity, blur, l
           lineHeight: 1.1,
           textShadow: '0 0 6px rgba(0,0,0,0.5)',
           marginBottom: 20,
-          letterSpacing: letterSpacingEm !== undefined ? `${letterSpacingEm}em` : '3px',
+          letterSpacing: `${letterSpacingEm}em`,
+          paddingLeft: `${letterSpacingEm}em`,
         }}
       >
         {name}
@@ -40,7 +41,8 @@ export function XVRoseGold({ name, relationship, width, height, opacity, blur, l
           color: '#FFFFFF',
           textAlign: 'center',
           textShadow: '0 0 6px rgba(0,0,0,0.5)',
-          letterSpacing: letterSpacingEm !== undefined ? `${letterSpacingEm}em` : '1px',
+          letterSpacing: `${letterSpacingEm}em`,
+          paddingLeft: `${letterSpacingEm}em`,
         }}
       >
         {relationship}
