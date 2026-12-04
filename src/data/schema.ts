@@ -28,6 +28,9 @@ export interface TemplateProps {
   duration: number; // seconds
   width: number;
   height: number;
+  opacity: number; // 0..1 from LUTBezier curve
+  blur: number; // px (0-10) from Blur curve
+  letterSpacingEm: number; // em units for CSS letter-spacing
 }
 
 export interface RenderJob {

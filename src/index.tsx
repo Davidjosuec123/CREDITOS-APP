@@ -5,7 +5,7 @@ import { FPS, WIDTH, HEIGHT } from './data/schema';
 const Root = () => (
   <Composition
     id="Credit"
-    component={CreditComposition}
+    component={CreditComposition as unknown as React.ComponentType<Record<string, unknown>>}
     durationInFrames={MAX_FRAMES}
     fps={FPS}
     width={WIDTH}
