@@ -1,0 +1,89 @@
+export type EventType = 'xv' | 'wedding';
+export type TemplateId = 'xv-rose-gold' | 'wedding-classic';
+
+export interface Credit {
+  id: string;
+  name: string;
+  relationship: string;
+  role?: string;
+  template: TemplateId;
+  duration: number; // seconds (min 4, max 8)
+  order: number;
+  outputPath?: string;
+  hasSurname?: boolean;
+}
+
+export interface Event {
+  id: string;
+  name: string;
+  type: EventType;
+  createdAt: string;
+  updatedAt: string;
+  credits: Credit[];
+}
+
+export interface TemplateProps {
+  name: string;
+  relationship: string;
+  duration: number; // seconds
+  width: number;
+  height: number;
+}
+
+export interface RenderJob {
+  eventId: string;
+  eventName: string;
+  credit: Credit;
+  outputPath: string;
+}
+
+export function newCredit(overrides: Partial<Credit> = {}): Credit {
+  return {
+    id: crypto.randomUUID(),
+    name: '',
+    relationship: '',
+    template: 'xv-rose-gold',
+    duration: 5,
+    order: 0,
+    ...overrides,
+  };
+}
+
+export function newEvent(overrides: Partial<Event> = {}): Event {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    name: '',
+    type: 'xv',
+    createdAt: now,
+    updatedAt: now,
+    credits: [],
+    ...overrides,
+  };
+}
+
+export function eventSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    || 'event';
+}
+
+export const DEFAULT_DURATION = 5;
+export const MIN_DURATION = 4;
+export const MAX_DURATION = 8;
+export const MAX_PERSONS_PER_VIDEO = 8;
+export const FPS = 30;
+export const WIDTH = 1920;
+export const HEIGHT = 1080;
+
+export const TEMPLATE_LABELS: Record<TemplateId, string> = {
+  'xv-rose-gold': 'Rose Gold (XV)',
+  'wedding-classic': 'Classic (Wedding)',
+};
+
+export const TEMPLATES_BY_EVENT: Record<EventType, TemplateId[]> = {
+  xv: ['xv-rose-gold'],
+  wedding: ['wedding-classic'],
+};

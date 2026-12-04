@@ -1,0 +1,42 @@
+{
+  "name": "credits-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local desktop app for generating animated wedding/XV credits with Remotion + FFmpeg",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "tsx scripts/launcher.ts",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "studio": "remotion studio",
+    "render": "tsx scripts/render-cli.ts",
+    "render-server": "tsx scripts/render-server.ts",
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.548",
+    "uuid": "^11.0.0"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/player": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.19.0",
+    "typescript": "~5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^1.6.1"
+  }
+}
