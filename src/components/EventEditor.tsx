@@ -349,11 +349,11 @@ export function EventEditor() {
         </div>
         <div className="card">
           <h2>Proyectos</h2>
-          <div className="row" style={{ marginBottom: 14 }}>
+          <div className="row">
             <button className="primary" onClick={() => createEvent('xv')}>Nuevo evento XV</button>
             <button className="primary" onClick={() => createEvent('wedding')}>Nuevo evento Boda</button>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
+          <div className="row">
             <label style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
               Abrir proyecto JSON
               <input type="file" accept=".json" onChange={handleFileChange} style={{ display: 'none' }} />

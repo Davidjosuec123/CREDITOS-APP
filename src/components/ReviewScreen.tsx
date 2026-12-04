@@ -186,12 +186,12 @@ export function ReviewScreen({
           </div>
         )}
 
-        <div style={{ marginBottom: 14 }}>
+        <div className="result warn" style={{ marginBottom: 14 }}>
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>
             Créditos propuestos ({visible.length})
           </div>
           {visible.length === 0 ? (
-            <div className="empty" style={{ padding: 14 }}>
+            <div className="empty">
               No hay créditos reconocidos. Edita el texto sin procesar o vuelve a intentarlo.
             </div>
           ) : (
