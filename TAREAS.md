@@ -240,7 +240,7 @@ Formato: `[ ]` pendiente · `[x]` hecha · `BLOQUEADA:` motivo.
 Objetivo de UX: UN solo cuadro grande de IA para todo el evento; cada crédito es una fila pequeña **clave (categoría/función) → valor (nombres)**; UN solo selector de proveedor.
 Estilo: todos los componentes nuevos usan SOLO las clases de `docs/skills/estilo-apple.md` (tabla "Clases disponibles"); sin colores hex en línea. Los componentes de esta fase se escriben ya con esas clases.
 
-### [ ] T27A — Tema Apple en `src/index.css`
+### [x] T27A — Tema Apple en `src/index.css`
 - Lee COMPLETA `docs/skills/estilo-apple.md`.
 - Paso exacto: `cp docs/skills/estilo-apple.css src/index.css` (el archivo ya está probado en claro y oscuro; no lo reescribas).
 - Incluye un bloque "Compatibilidad temporal" para que la interfaz vieja siga viéndose bien hasta T34, donde se borra.
