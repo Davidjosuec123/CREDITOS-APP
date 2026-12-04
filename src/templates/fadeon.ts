@@ -1,5 +1,7 @@
 // Animación "Fade On" cinematográfica: entrada de texto con opacidad, desenfoque
 // y tracking animados. Es SOLO de entrada: al terminar, el texto permanece visible.
+// Después de la entrada arranca un zoom dinámico muy sutil (scale 1 → 1.06) que
+// continúa hasta el último fotograma del crédito.
 //
 // La entrada se mide en segundos (independiente de la duración total del crédito)
 // y se evalúa fotograma a fotograma, por lo que es apta para Remotion.
@@ -14,6 +16,8 @@ export interface FadeOnConfig {
   letterSpacingStartEm: number;
   /** letter-spacing final en em (0 = separación normal). */
   letterSpacingEndEm: number;
+  /** Escala final del zoom (la escala inicial es siempre 1). */
+  zoomEndScale: number;
   /** Curva de aceleración cubic-bezier(x1, y1, x2, y2). */
   curve: [number, number, number, number];
 }
@@ -23,6 +27,7 @@ export const DEFAULT_FADE_ON_CONFIG: FadeOnConfig = {
   blurMaxPx: 10,
   letterSpacingStartEm: 0.11,
   letterSpacingEndEm: 0,
+  zoomEndScale: 1.06,
   // ease-out cinematográfico: arranque suave, aceleración breve y aterrizaje suave.
   curve: [0.33, 0, 0.2, 1],
 };
@@ -31,6 +36,8 @@ export const DEFAULT_FADE_ON_CONFIG: FadeOnConfig = {
 export const BLUR_MAX_PX = DEFAULT_FADE_ON_CONFIG.blurMaxPx;
 export const LETTER_SPACING_START_EM = DEFAULT_FADE_ON_CONFIG.letterSpacingStartEm;
 export const ENTRY_SECONDS = DEFAULT_FADE_ON_CONFIG.entrySeconds;
+export const ZOOM_START_SCALE = 1;
+export const ZOOM_END_SCALE = DEFAULT_FADE_ON_CONFIG.zoomEndScale;
 
 type Curve = readonly [number, number, number, number];
 
@@ -63,6 +70,7 @@ export interface FadeOnValues {
   opacity: number; // 0..1
   blur: number; // px (CSS blur)
   letterSpacingEm: number; // para CSS: letter-spacing en em
+  scale: number; // 1..zoomEndScale
   progress: number; // 0..1 avance lineal de la entrada (sin easing)
 }
 
@@ -74,12 +82,13 @@ function clamp01(value: number): number {
  * Calcula los valores de la animación para un fotograma.
  *
  * `frame` puede ser fraccionario. `fps` define cuántos fotogramas dura la entrada.
- * El resultado se mantiene en su estado final (opacidad 1, blur 0, tracking 0)
- * durante el resto del crédito: no hay fade out.
+ * Tras la entrada, la opacidad/blur/tracking se mantienen y la escala crece de
+ * forma lineal hasta `zoomEndScale` en el último fotograma (`totalFrames - 1`).
  */
 export function fadeOnValues(
   frame: number,
   fps: number,
+  totalFrames: number,
   config: Partial<FadeOnConfig> = {},
 ): FadeOnValues {
   const cfg: FadeOnConfig = { ...DEFAULT_FADE_ON_CONFIG, ...config };
@@ -88,11 +97,20 @@ export function fadeOnValues(
   const progress = clamp01(frame / entryFrames);
   const eased = easeCubicBezier(progress, cfg.curve);
 
+  // Fase 2: zoom desde el final exacto del Fade On hasta el último fotograma.
+  const safeTotalFrames =
+    Number.isFinite(totalFrames) && totalFrames > 1 ? totalFrames : entryFrames + 1;
+  const zoomStartFrame = entryFrames;
+  const zoomEndFrame = Math.max(zoomStartFrame + 1, safeTotalFrames - 1);
+  const zoomProgress = clamp01((frame - zoomStartFrame) / (zoomEndFrame - zoomStartFrame));
+  const scale = ZOOM_START_SCALE + (cfg.zoomEndScale - ZOOM_START_SCALE) * zoomProgress;
+
   return {
     opacity: eased,
     blur: Math.max(0, (1 - eased) * cfg.blurMaxPx),
     letterSpacingEm:
       cfg.letterSpacingStartEm + (cfg.letterSpacingEndEm - cfg.letterSpacingStartEm) * eased,
+    scale,
     progress,
   };
 }

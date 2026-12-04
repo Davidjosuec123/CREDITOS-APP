@@ -31,6 +31,7 @@ export interface TemplateProps {
   opacity: number; // 0..1 from LUTBezier curve
   blur: number; // px (0-10) from Blur curve
   letterSpacingEm: number; // em units for CSS letter-spacing
+  scale: number; // 1..1.06 zoom after Fade On
 }
 
 export interface RenderJob {

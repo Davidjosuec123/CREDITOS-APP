@@ -1,6 +1,6 @@
 import type { TemplateProps } from '../../data/schema';
 
-export function WeddingClassic({ name, relationship, width, height, opacity, blur, letterSpacingEm }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
+export function WeddingClassic({ name, relationship, width, height, opacity, blur, letterSpacingEm, scale }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
   return (
     <div
       style={{
@@ -14,6 +14,8 @@ export function WeddingClassic({ name, relationship, width, height, opacity, blu
         color: '#FFFFFF',
         opacity: opacity,
         filter: blur > 0 ? `blur(${blur}px)` : 'none',
+        transform: `scale(${scale})`,
+        transformOrigin: 'center center',
       }}
     >
       <div

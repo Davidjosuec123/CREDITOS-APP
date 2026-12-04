@@ -2,7 +2,7 @@ import type { TemplateId } from '../data/schema';
 import { getTemplate } from '../templates/registry';
 import { fadeOnValues, type FadeOnConfig } from '../templates/fadeon';
 import { useCurrentFrame } from 'remotion';
-import { WIDTH, HEIGHT, FPS } from '../data/schema';
+import { WIDTH, HEIGHT, FPS, DEFAULT_DURATION } from '../data/schema';
 
 export const MAX_DURATION_SECONDS = 8;
 export const MAX_FRAMES = MAX_DURATION_SECONDS * FPS;
@@ -26,7 +26,12 @@ export function CreditComposition(props: CreditCompositionProps) {
     return null;
   }
 
-  const { opacity, blur, letterSpacingEm } = fadeOnValues(frame, FPS, animation);
+  const { opacity, blur, letterSpacingEm, scale } = fadeOnValues(
+    frame,
+    FPS,
+    Math.max(1, Math.round((duration > 0 ? duration : DEFAULT_DURATION) * FPS)),
+    animation,
+  );
 
   return (
     <div
@@ -45,6 +50,7 @@ export function CreditComposition(props: CreditCompositionProps) {
         opacity={opacity}
         blur={blur}
         letterSpacingEm={letterSpacingEm}
+        scale={scale}
       />
     </div>
   );
