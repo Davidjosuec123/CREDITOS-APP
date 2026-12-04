@@ -1,0 +1,261 @@
+/* ==========================================================================
+   Credits Studio — estilo Apple (minimalista, bordes finos, radios suaves)
+   Todo el color sale de variables. Sigue el modo claro/oscuro del sistema.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Superficies */
+  --bg: #f5f5f7;
+  --bg-translucent: rgba(245, 245, 247, 0.72);
+  --surface: #ffffff;
+  --surface-2: #fbfbfd;
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-hover: rgba(120, 120, 128, 0.18);
+
+  /* Texto */
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #86868b;
+
+  /* Líneas (finas y suaves) */
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.16);
+
+  /* Color de acento y estados */
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(0, 113, 227, 0.14);
+  --danger: #d70015;
+  --danger-soft: rgba(255, 59, 48, 0.12);
+  --success: #1d8a3a;
+  --success-soft: rgba(52, 199, 89, 0.14);
+  --warning: #9a5b00;
+  --warning-soft: rgba(255, 159, 10, 0.16);
+
+  /* Sombras muy sutiles */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.2);
+
+  /* Radios y movimiento */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --bg-translucent: rgba(0, 0, 0, 0.72);
+    --surface: #1c1c1e;
+    --surface-2: #232325;
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill-hover: rgba(118, 118, 128, 0.34);
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --ink-3: #6e6e73;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.2);
+    --accent: #0a84ff;
+    --accent-hover: #409cff;
+    --accent-soft: rgba(10, 132, 255, 0.2);
+    --danger: #ff453a;
+    --danger-soft: rgba(255, 69, 58, 0.16);
+    --success: #30d158;
+    --success-soft: rgba(48, 209, 88, 0.16);
+    --warning: #ffb340;
+    --warning-soft: rgba(255, 159, 10, 0.18);
+    --shadow-sm: 0 0 0 rgba(0, 0, 0, 0);
+    --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.7);
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.47;
+  letter-spacing: -0.01em;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+h1 { font-size: 28px; line-height: 1.14; letter-spacing: -0.022em; }
+h2 { font-size: 19px; line-height: 1.2; }
+h3 { font-size: 15px; }
+
+/* ---------- Botones ---------- */
+button {
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  color: var(--ink);
+  transition: background 0.2s var(--ease), opacity 0.2s var(--ease), transform 0.1s var(--ease);
+}
+button:hover { background: var(--fill-hover); }
+button:active { transform: scale(0.98); }
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button.primary:hover { background: var(--accent-hover); }
+button.danger { color: var(--danger); }
+button.danger:hover { background: var(--danger-soft); }
+button:disabled, button.primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+button.icon { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: transparent; color: var(--ink-2); }
+button.icon:hover { background: var(--fill); color: var(--ink); }
+button.icon.danger:hover { color: var(--danger); }
+button.link { height: auto; padding: 0; background: none; color: var(--accent); }
+button.link:hover { background: none; text-decoration: underline; }
+
+:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--accent-soft); }
+button:focus-visible { box-shadow: 0 0 0 4px var(--accent-soft); }
+
+/* ---------- Formularios ---------- */
+label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+
+input, select, textarea {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--fill);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+textarea { height: auto; min-height: 120px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+input:hover, select:hover, textarea:hover { background: var(--fill-hover); }
+input:focus, select:focus, textarea:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+input::placeholder, textarea::placeholder { color: var(--ink-3); }
+input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+input[type="file"] { display: none; }
+
+/* ---------- Estructura ---------- */
+.app { max-width: 1040px; margin: 0 auto; padding: 0 24px 48px; }
+
+.header {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 -24px 24px; padding: 14px 24px;
+  background: var(--bg-translucent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav { display: flex; gap: 4px; margin-bottom: 20px; }
+.nav a { padding: 6px 14px; border-radius: 980px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.nav a:hover { text-decoration: none; background: var(--fill); }
+.nav a.active { color: var(--ink); background: var(--fill); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.card h2 { margin-bottom: 14px; }
+
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.field { flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px; }
+.small { font-size: 12px; color: var(--ink-2); }
+
+/* ---------- Control segmentado (tipo de evento) ---------- */
+.segmented { display: inline-flex; padding: 2px; gap: 2px; background: var(--fill); border-radius: var(--r-md); }
+.segmented button { height: 28px; padding: 0 14px; background: transparent; border-radius: 8px; font-size: 13px; color: var(--ink-2); }
+.segmented button:hover { background: transparent; color: var(--ink); }
+.segmented button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+
+/* ---------- Créditos (fila compacta clave → valor) ---------- */
+.credit-list { border-top: 1px solid var(--line); }
+.credit-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.credit-row-main { display: grid; grid-template-columns: 28px minmax(120px, 1fr) minmax(180px, 2fr) auto; gap: 10px; align-items: center; }
+.credit-index { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-3); text-align: center; }
+.credit-actions { display: flex; gap: 2px; }
+.credit-row details { margin: 8px 0 0 38px; }
+.credit-row summary { cursor: pointer; font-size: 12px; font-weight: 500; color: var(--ink-2); list-style: none; }
+.credit-row summary::-webkit-details-marker { display: none; }
+.credit-row summary::before { content: "›"; display: inline-block; width: 12px; transition: transform 0.2s var(--ease); }
+.credit-row details[open] summary::before { transform: rotate(90deg); }
+.credit-options { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-top: 10px; }
+
+.empty { text-align: center; color: var(--ink-2); padding: 40px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+
+.badge { display: inline-block; padding: 1px 8px; font-size: 11px; font-weight: 500; border-radius: 980px; background: var(--fill); color: var(--ink-2); }
+
+/* ---------- Tabla ---------- */
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; padding: 8px; font-size: 12px; font-weight: 500; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.table td { padding: 12px 8px; font-size: 14px; border-bottom: 1px solid var(--line); }
+.table tr:last-child td { border-bottom: 0; }
+
+/* ---------- Avisos ---------- */
+.result { margin-top: 10px; padding: 10px 14px; border-radius: var(--r-md); font-size: 13px; background: var(--success-soft); color: var(--success); }
+.result.fail { background: var(--danger-soft); color: var(--danger); }
+.result.warn { background: var(--warning-soft); color: var(--warning); }
+
+/* ---------- Progreso ---------- */
+.progress-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 20px; margin-top: 16px; box-shadow: var(--shadow-md); }
+.progress-bar { width: 100%; height: 4px; background: var(--fill); border-radius: 2px; overflow: hidden; margin: 8px 0; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s var(--ease); }
+.progress-text { font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
+
+/* ---------- Panel de IA ---------- */
+.ai-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; margin-bottom: 16px; }
+.ai-box h3 { margin-bottom: 10px; }
+.ai-box:last-child { margin-bottom: 0; }
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); margin-right: 6px; }
+.status-dot.ok { background: var(--success); }
+.status-dot.bad { background: var(--danger); }
+
+@keyframes aiPulse { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+/* ---------- Hoja modal (pantalla de revisión) ---------- */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 1000; padding: 24px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.sheet { width: min(760px, 100%); max-height: 90vh; overflow-y: auto; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); }
+
+/* ---------- Varios ---------- */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 50; padding: 10px 18px; font-size: 13px; color: var(--ink); background: var(--bg-translucent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--line); border-radius: 980px; box-shadow: var(--shadow-md); }
+code { padding: 2px 6px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); background: var(--fill); border-radius: 6px; }
+
+/* ---------- Compatibilidad temporal (BORRAR en T34 junto con CreditForm.tsx) ---------- */
+.credit { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.credit .handle { padding: 2px 6px; color: var(--ink-3); }
+.credit .actions { margin-left: auto; display: flex; gap: 6px; }
+.credit-body { flex: 1; min-width: 0; }
+.credit-name { font-weight: 600; font-size: 15px; }
+.credit-meta { margin-top: 2px; font-size: 12px; color: var(--ink-2); }
+.ai-progress { margin-top: 8px; height: 4px; background: var(--fill); border-radius: 2px; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

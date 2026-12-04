@@ -1,14 +1,12 @@
 import { useCurrentFrame } from 'remotion';
 import type { TemplateProps } from '../../data/schema';
-import { fadeOnValues } from '../animations';
+import { fadeOnValues } from '../fadeon';
 import { FPS } from '../../data/schema';
 
 export function XVRoseGold({ name, relationship, duration, width, height }: TemplateProps) {
   const frame = useCurrentFrame();
   const totalFrames = Math.max(1, Math.round(duration * FPS));
-
-  const nameFade = fadeOnValues(frame, totalFrames);
-  const relFade = fadeOnValues(frame, totalFrames);
+  const f = fadeOnValues(frame, totalFrames);
 
   return (
     <div
@@ -31,12 +29,10 @@ export function XVRoseGold({ name, relationship, duration, width, height }: Temp
           color: '#FFFFFF',
           textAlign: 'center',
           lineHeight: 1.1,
-          opacity: nameFade.opacity,
-          filter: `blur(${nameFade.blur}px)`,
-          transform: `scale(${nameFade.scale})`,
-          transformOrigin: 'center',
+          textShadow: '0 0 6px rgba(0,0,0,0.5)',
           marginBottom: 20,
-          letterSpacing: '3px',
+          letterSpacing: `${f.letterSpacingEm}em`,
+          paddingLeft: `${f.letterSpacingEm}em`,
         }}
       >
         {name}
@@ -49,11 +45,9 @@ export function XVRoseGold({ name, relationship, duration, width, height }: Temp
           fontStyle: 'italic',
           color: '#FFFFFF',
           textAlign: 'center',
-          opacity: relFade.opacity,
-          filter: `blur(${relFade.blur}px)`,
-          transform: `scale(${relFade.scale})`,
-          transformOrigin: 'center',
-          letterSpacing: '1px',
+          textShadow: '0 0 6px rgba(0,0,0,0.5)',
+          letterSpacing: `${f.letterSpacingEm}em`,
+          paddingLeft: `${f.letterSpacingEm}em`,
         }}
       >
         {relationship}

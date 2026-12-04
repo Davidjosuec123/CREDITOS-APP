@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="estilo-apple.css"></head><body>
+<div class="app">
+<div class="header"><button class="link">‹ Proyectos</button><h1 style="flex:1;font-size:20px">Boda Ana y Luis</h1>
+<div class="segmented"><button>XV</button><button class="active">Boda</button></div>
+<button class="primary">Guardar proyecto</button><span class="small"><span class="status-dot ok"></span>Servidor en línea</span></div>
+<div class="card"><h2>Pega los nombres del evento</h2>
+<div class="ai-box"><div class="row" style="margin-bottom:12px"><div class="field" style="flex:0 0 200px"><label>Proveedor</label><select><option>Ollama (local)</option></select></div><div class="field"><label>Modelo</label><input value="gemma3:12b"></div><span class="small"><span class="status-dot ok"></span>Ollama conectado</span></div>
+<textarea placeholder="Ej: corte de honor Juan Josefo, Maria Antonieta; padrino de biblia Carlos Ruiz"></textarea>
+<div class="row" style="margin-top:12px"><button class="primary">Analizar con IA</button><button>Limpiar</button></div></div></div>
+<div class="card"><div class="row" style="margin-bottom:12px;justify-content:space-between"><h2 style="margin:0">Créditos <span class="badge">4</span></h2><div class="row"><button>+ Agregar crédito</button><button class="primary">Exportar todos</button></div></div>
+<div class="credit-list">
+<div class="credit-row"><div class="credit-row-main"><span class="credit-index">1</span><input value="Padres"><input value="María García y José López"><div class="credit-actions"><button class="icon">↑</button><button class="icon">↓</button><button class="icon">⧉</button><button class="icon danger">×</button></div></div></div>
+<div class="credit-row"><div class="credit-row-main"><span class="credit-index">2</span><input value="Padrinos (corona)"><input value="Carlos Ruiz"><div class="credit-actions"><button class="icon">↑</button><button class="icon">↓</button><button class="icon">⧉</button><button class="icon danger">×</button></div></div>
+<details open><summary>Opciones</summary><div class="credit-options"><div class="field" style="flex:0 0 180px"><label>Plantilla</label><select><option>Classic (Wedding)</option></select></div><div class="field" style="flex:0 0 100px"><label>Duración (s)</label><input type="number" value="5"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" checked> Con apellido</label></div></details></div>
+<div class="credit-row"><div class="credit-row-main"><span class="credit-index">3</span><input value="Damas de honor"><input value="Ana, Lucía, Marta"><div class="credit-actions"><button class="icon" disabled>↑</button><button class="icon">↓</button><button class="icon">⧉</button><button class="icon danger">×</button></div></div></div>
+</div>
+<div class="result warn">Mezcla con/sin apellido: se generará un video por persona.</div><div class="result fail">Servidor de render no disponible.</div></div>
+<div class="progress-card"><h3>Exportando videos</h3><div class="progress-text">2 de 4 completados</div><div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div></div>
+</div></body></html>
