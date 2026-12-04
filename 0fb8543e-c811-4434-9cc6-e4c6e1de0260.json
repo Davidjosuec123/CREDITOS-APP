@@ -1,0 +1,125 @@
+{
+  "id": "0fb8543e-c811-4434-9cc6-e4c6e1de0260",
+  "name": "Nuevo Boda Evento",
+  "type": "wedding",
+  "createdAt": "2026-12-04T22:57:19.154Z",
+  "updatedAt": "2026-12-04T22:57:56.895Z",
+  "credits": [
+    {
+      "id": "c1e7f40e-3150-43fc-9579-caca5ef2198c",
+      "name": "",
+      "relationship": "",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 0
+    },
+    {
+      "id": "10231402-a34b-4442-9caf-82f5588c9fd3",
+      "name": "Valeria y Esteban Montoya",
+      "relationship": "Padres",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 1,
+      "hasSurname": true
+    },
+    {
+      "id": "d350014b-fdb2-447c-81cf-1e9a743f6f89",
+      "name": "Sofía Valentina Montoya",
+      "relationship": "Quinceañera",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 2,
+      "hasSurname": true
+    },
+    {
+      "id": "08989f56-3b33-4a40-988b-859f91668c50",
+      "name": "Valeria y Rodrigo Montoya",
+      "relationship": "Padrinos de Honor",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 3,
+      "hasSurname": true
+    },
+    {
+      "id": "1f46546d-edba-4cc5-8bbb-0281dd9e6499",
+      "name": "Patricia y Alejandro Orozco",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 4,
+      "hasSurname": true
+    },
+    {
+      "id": "9f46d1d0-f100-4fbd-9198-33447a7b72ee",
+      "name": "Carlos Pineda",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 5,
+      "hasSurname": true
+    },
+    {
+      "id": "aa8c9a26-ec85-42e5-a309-1e861fc41a5d",
+      "name": "Lucía y Kevin",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 6,
+      "hasSurname": false
+    },
+    {
+      "id": "66abc60d-6f95-46e9-9938-6a14471b0798",
+      "name": "Mariana y Óscar Pineda",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 7,
+      "hasSurname": true
+    },
+    {
+      "id": "1a279117-6515-45f4-8437-baa0e0ced0f2",
+      "name": "Carmen y Mateo Delgado",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 8,
+      "hasSurname": true
+    },
+    {
+      "id": "0e5dae7e-6ad2-4ed2-9f16-a4f19ab29039",
+      "name": "Fernanda y Diego Solís",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 9,
+      "hasSurname": true
+    },
+    {
+      "id": "b2a71a92-a105-4ea0-9fa3-970bccb2e083",
+      "name": "Cortejo",
+      "relationship": "Padrinos",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 10,
+      "hasSurname": false
+    },
+    {
+      "id": "8fb436d0-bed8-4889-b261-a7bc9d19b2af",
+      "name": "Camila & Sebastián, Renata & Emiliano, Valeria & Gael, Regina & Ian, Ximena & Tomás, Natalia & Bruno",
+      "relationship": "Damas y Chambelanes",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 11,
+      "hasSurname": false
+    },
+    {
+      "id": "cb913d6c-0f1c-4dc3-b82a-14163017997a",
+      "name": "Gabriel",
+      "relationship": "Chambelán de Honor",
+      "template": "wedding-classic",
+      "duration": 5,
+      "order": 12,
+      "hasSurname": false
+    }
+  ]
+}

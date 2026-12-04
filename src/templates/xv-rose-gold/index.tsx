@@ -1,6 +1,6 @@
 import type { TemplateProps } from '../../data/schema';
 
-export function XVRoseGold({ name, relationship, duration, width, height, opacity, blur, letterSpacingEm }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
+export function XVRoseGold({ name, relationship, width, height, opacity, blur, letterSpacingEm }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
   return (
     <div
       style={{

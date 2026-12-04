@@ -1,0 +1,125 @@
+{
+  "id": "34362406-e23c-4942-9872-50977731260a",
+  "name": "carlita",
+  "type": "xv",
+  "createdAt": "2026-12-04T22:51:23.113Z",
+  "updatedAt": "2026-12-04T22:51:42.813Z",
+  "credits": [
+    {
+      "id": "4d6c9e80-8e17-4f14-942a-a713a08c07be",
+      "name": "",
+      "relationship": "",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 0
+    },
+    {
+      "id": "7d2b9c2f-e695-4249-9377-14ca362b27a7",
+      "name": "Valeria y Esteban Montoya",
+      "relationship": "Padres",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 1,
+      "hasSurname": true
+    },
+    {
+      "id": "ab4f5fe6-69ac-4465-bf76-7f0f8ff5aa89",
+      "name": "Sofía Valentina Montoya",
+      "relationship": "Quinceañera",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 2,
+      "hasSurname": true
+    },
+    {
+      "id": "8873fab8-9429-4b57-989c-abac40f3828d",
+      "name": "Valeria y Rodrigo Montoya",
+      "relationship": "Padrinos de Honor",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 3,
+      "hasSurname": true
+    },
+    {
+      "id": "ed9b2bbe-4c23-4e96-bf99-19a5f0c30256",
+      "name": "Patricia y Alejandro Orozco",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 4,
+      "hasSurname": true
+    },
+    {
+      "id": "dd5f1ad8-ede7-4b12-8272-d9c9c75085e2",
+      "name": "Carlos Pineda",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 5,
+      "hasSurname": true
+    },
+    {
+      "id": "d9ac5fa2-1cbd-4321-ae02-7e11f59128c6",
+      "name": "Lucía y Kevin",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 6,
+      "hasSurname": false
+    },
+    {
+      "id": "0a44ce1a-7b7c-462b-843a-c76d04afbc03",
+      "name": "Mariana y Óscar Pineda",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 7,
+      "hasSurname": true
+    },
+    {
+      "id": "05f99fb6-ec34-43b3-8c91-a14ed9a35e5d",
+      "name": "Carmen y Mateo Delgado",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 8,
+      "hasSurname": true
+    },
+    {
+      "id": "f5a856cd-6407-4f59-9b78-d92eda0e4280",
+      "name": "Fernanda y Diego Solís",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 9,
+      "hasSurname": true
+    },
+    {
+      "id": "62841318-5ddd-4828-bb37-edf7c67097d7",
+      "name": "Cortejo",
+      "relationship": "Padrinos",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 10,
+      "hasSurname": false
+    },
+    {
+      "id": "8dcf8aa1-0cd1-417f-828a-33fff09a2ae4",
+      "name": "Camila & Sebastián, Renata & Emiliano, Valeria & Gael, Regina & Ian, Ximena & Tomás, Natalia & Bruno",
+      "relationship": "Damas y Chambelanes",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 11,
+      "hasSurname": false
+    },
+    {
+      "id": "7e9db6b9-dcf1-4072-981b-e3b16060ecbc",
+      "name": "Gabriel",
+      "relationship": "Chambelán de Honor",
+      "template": "xv-rose-gold",
+      "duration": 5,
+      "order": 12,
+      "hasSurname": false
+    }
+  ]
+}
