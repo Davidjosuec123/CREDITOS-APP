@@ -1,6 +1,7 @@
 import type { TemplateProps } from '../../data/schema';
+import { NAME_FONT_SIZE, RELATIONSHIP_FONT_SIZE } from '../../data/schema';
 
-export function WeddingClassic({ name, relationship, width, height, opacity, blur, letterSpacingEm, scale, textColor }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
+export function WeddingClassic({ name, relationship, width, height, opacity, blur, letterSpacingEm, scale, textColor, nameFontSize, relationshipFontSize }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
   return (
     <div
       style={{
@@ -21,10 +22,11 @@ export function WeddingClassic({ name, relationship, width, height, opacity, blu
       <div
         style={{
           fontFamily: '"Trajan Pro", Trajan, serif',
-          fontSize: 56,
+          fontSize: nameFontSize ?? NAME_FONT_SIZE,
           fontWeight: 400,
           color: textColor,
           textAlign: 'center',
+          whiteSpace: 'nowrap',
           lineHeight: 1.1,
           textShadow: '0 0 6px rgba(0,0,0,0.5)',
           marginBottom: 20,
@@ -37,11 +39,12 @@ export function WeddingClassic({ name, relationship, width, height, opacity, blu
       <div
         style={{
           fontFamily: '"Lato", sans-serif',
-          fontSize: 26,
+          fontSize: relationshipFontSize ?? RELATIONSHIP_FONT_SIZE,
           fontWeight: 400,
           fontStyle: 'italic',
           color: textColor,
           textAlign: 'center',
+          whiteSpace: 'nowrap',
           textShadow: '0 0 6px rgba(0,0,0,0.5)',
           letterSpacing: `${letterSpacingEm}em`,
           paddingLeft: `${letterSpacingEm}em`,

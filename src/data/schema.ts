@@ -38,6 +38,10 @@ export interface TemplateProps {
   letterSpacingEm: number; // em units for CSS letter-spacing
   scale: number; // 1..1.06 zoom after Fade On
   textColor: string; // #RRGGBB del texto
+  /** Tamaño del nombre calculado por Auto-Fit. Si falta, usa NAME_FONT_SIZE. */
+  nameFontSize?: number;
+  /** Tamaño del subtítulo calculado por Auto-Fit. Si falta, usa RELATIONSHIP_FONT_SIZE. */
+  relationshipFontSize?: number;
 }
 
 export interface RenderJob {
@@ -87,6 +91,9 @@ export const MAX_PERSONS_PER_VIDEO = 8;
 export const FPS = 30;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
+/** Tamaños base de la tipografía antes del Auto-Fit. */
+export const NAME_FONT_SIZE = 56;
+export const RELATIONSHIP_FONT_SIZE = 26;
 
 export const TEMPLATE_LABELS: Record<TemplateId, string> = {
   'xv-rose-gold': 'Rose Gold (XV)',
