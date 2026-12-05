@@ -53,7 +53,7 @@ describe('parseParagraph - fixtures', () => {
     const roles = r.credits.map((c) => c.role).sort();
     expect(roles).toEqual(['anillos', 'corona', 'corona']);
     for (const c of r.credits) {
-      expect(c.relationship).toContain('Padrinos');
+      expect(c.relationship).toMatch(/Padrino|Madrina/);
       expect(c.role).toBeDefined();
     }
   });
@@ -62,7 +62,7 @@ describe('parseParagraph - fixtures', () => {
     const f = FIXTURES[6];
     const r = parseParagraph(f.paragraph, f.eventType);
     expect(r.credits.length).toBe(1);
-    expect(r.credits[0].relationship).toContain('Padrinos');
+    expect(r.credits[0].relationship).toMatch(/Padrino|Madrina/);
     expect(r.credits[0].role).toBe('biblia');
   });
 

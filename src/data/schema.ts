@@ -1,11 +1,14 @@
 export type EventType = 'xv' | 'wedding';
 export type TemplateId = 'xv-rose-gold' | 'wedding-classic';
+/** Género de la persona del crédito. Si falta, es ambiguo y debe revisarse. */
+export type Gender = 'male' | 'female';
 
 export interface Credit {
   id: string;
   name: string;
   relationship: string;
   role?: string;
+  gender?: Gender;
   template: TemplateId;
   duration: number; // seconds (min 4, max 8)
   order: number;

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import type { TemplateId } from '../data/schema';
+import type { Gender, TemplateId } from '../data/schema';
 import type { Warning } from '../lib/parser';
 
 export interface ReviewItem {
   name: string;
   relationship: string;
   role?: string;
+  gender?: Gender;
   duration: number;
   template: TemplateId;
   hasSurname?: boolean;
@@ -27,6 +28,8 @@ const WARNING_LABELS: Record<string, string> = {
   categoria_desconocida: 'Categoría desconocida',
   fallo_ia: 'Fallo de IA',
   mezcla_apellido: 'Mezcla con/sin apellido',
+  genero_ambiguo: 'Género ambiguo',
+  nombre_duplicado: 'Nombre duplicado',
 };
 
 export function ReviewScreen({

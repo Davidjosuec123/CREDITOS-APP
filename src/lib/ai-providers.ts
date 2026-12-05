@@ -1,3 +1,6 @@
+import type { Gender } from '../data/schema';
+import { generoDeRelacion, normalizarGenero } from './gender';
+
 export type AIProvider = 'ollama' | 'groq' | 'gemini' | 'openai' | 'claude' | 'deepseek';
 
 export interface AIProviderConfig {
@@ -13,6 +16,10 @@ export interface ParsedCredit {
   template: 'xv-rose-gold' | 'wedding-classic';
   duration: number;
   role?: string;
+  /** Género individual (IA o JSON). Si falta, la agrupación intenta inferirlo. */
+  gender?: Gender;
+  /** Género declarado por una cabecera singular ("Madre", "Padrino"...). */
+  declaredGender?: Gender;
   hasSurname?: boolean;
 }
 
@@ -47,26 +54,49 @@ function buildPrompt(paragraph: string, eventType: 'xv' | 'wedding'): string {
 
 REGLAS DE CATEGORIZACIÓN (XV / BODA):
 
-1. PADRES: nombres de padres (Madre, Padre, Papá, Mamá).
-2. ABUELOS: nombres de abuelos (Abuelo, Abuela, Abuelos).
-3. Chambelanes, damas de honor, o "CORTE DE HONOR": nombres.
-   - Si son MÁS DE 4 nombres Y tienen apellido → dividirlos en grupos iguales (máximo 4 por video).
-   - Si son SOLO NOMBRES (sin apellido) → separarlos por coma en un mismo campo name.
-4. PADRINOS: nombres de padrinos/madrinas.
-   - Si son MÁS DE 4 nombres Y tienen apellido → dividirlos en grupos iguales (máximo 4 por video).
-   - Si son SOLO NOMBRES (sin apellido) → separarlos por coma en un mismo campo name.
-   - SI INCLUYE UNA FUNCIÓN ESPECÍFICA (padrino/madrina de: corona, regalo sorpresa, anillos, etc.) → escribir al lado del nombre: "nombre-función-" (ej: "Carlos-corona-", "Elena-anillos-").
+1. PADRES: cada papá/mamá/padre/madre va en SU PROPIA entrada (una persona por
+   entrada). No los unas tú: el sistema empareja papá+mamá por orden.
+   - Si el texto dice "Papá/Mamá/Padre/Madre" por separado, usa exactamente esa
+     relationship ("Padre" o "Madre") y su gender; así el sistema forma la pareja.
+   - Si la cabecera es genérica ("Padres"), usa relationship "Padres" y no
+     emparejes: cada nombre queda como entrada individual.
+   - Si el texto ya los trae juntos ("Juan y María"), conserva esa entrada
+     conjunta tal cual, sin separarla.
+2. ABUELOS: una entrada por persona, relationship "Abuelos".
+3. CHAMBELANES / DAMAS / CORTE DE HONOR: una entrada por persona (o por pareja
+   explícita "A y B" / "A & B"), relationship con la categoría del texto.
+4. PADRINOS/MADRINAS SIN FUNCIÓN: una entrada por persona, relationship
+   "Padrinos" (o "Madrinas" si el texto dice solo madrinas), sin role.
+5. PADRINOS/MADRINAS CON FUNCIÓN (corona, regalo sorpresa, anillos, arras,
+   biblia, velas, cojín, lazo, ramo, tocado, brindis, pastel, recuerdos,
+   velación, esclava, aretes, cadena, juguete, rosario, misa, rosa, vestido,
+   cámara...): una entrada por persona, relationship "Padrinos" (o "Padrino"/
+   "Madrina" si el texto lo dice) y role con la función en minúsculas y sin
+   acentos (ej. "corona", "regalo sorpresa", "anillos", "biblia").
 
-Campos por cada crédito:
-- name: nombre de la persona (o nombres separados por coma si aplica)
-- relationship: categoría (Padres, Abuelos, Chambelanes, Damas de Honor, Corte de Honor, Padrinos, Padrino-corona-, etc.)
+GÉNERO (obligatorio si es inequívoco):
+- gender: "male" o "female". Usa el término explícito del texto
+  (padrino/madre/papá = male; madrina/mamá = female) y, si no lo hay, el nombre
+  de la persona. Si no puedes asegurarlo, usa "unknown". Nunca cambies el nombre
+  ni inventes datos.
+
+NOMBRES:
+- Conserva el nombre exactamente como aparece (acentos incluidos).
+- No descartes ningún nombre. No separes nombres compuestos ("María José").
+- No inventes personas que no estén en el texto.
+
+Campos por cada entrada:
+- name: nombre de la persona o pareja explícita
+- relationship: categoría (Padres, Abuelos, Chambelanes, Damas de Honor, Corte de Honor, Padrinos, etc.)
+- role: función específica, solo si aplica
+- gender: "male" | "female" | "unknown"
 - template: "${eventType === 'xv' ? 'xv-rose-gold' : 'wedding-classic'}"
 - duration: segundos (número entero entre 4 y 8)
 
 Texto a procesar: "${paragraph}"
 
 Responde SOLO con un array JSON válido, sin texto adicional, sin markdown:
-[{"name":"...", "relationship":"...", "template":"...", "duration":5}, ...]`;
+[{"name":"...", "relationship":"...", "role":"...", "gender":"female", "template":"...", "duration":5}, ...]`;
 }
 
 function parseRawResponse(raw: string): ParsedCredit[] {
@@ -108,12 +138,19 @@ function parseRawResponse(raw: string): ParsedCredit[] {
     throw new Error('No se pudieron extraer créditos de la respuesta de IA');
   }
 
-  return arr.map((p: any) => ({
-    name: String(p.name ?? ''),
-    relationship: String(p.relationship ?? ''),
-    template: (p.template === 'wedding-classic' ? 'wedding-classic' : 'xv-rose-gold') as 'xv-rose-gold' | 'wedding-classic',
-    duration: Math.max(4, Math.min(8, Number(p.duration) || 5)),
-  }));
+  return arr.map((p: any) => {
+    const relationship = String(p.relationship ?? '');
+    const role = p.role === undefined || p.role === null || p.role === '' ? undefined : String(p.role);
+    return {
+      name: String(p.name ?? ''),
+      relationship,
+      role,
+      gender: normalizarGenero(p.gender),
+      declaredGender: generoDeRelacion(relationship),
+      template: (p.template === 'wedding-classic' ? 'wedding-classic' : 'xv-rose-gold') as 'xv-rose-gold' | 'wedding-classic',
+      duration: Math.max(4, Math.min(8, Number(p.duration) || 5)),
+    };
+  });
 }
 
 export async function parseWithAI(

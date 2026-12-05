@@ -7,46 +7,6 @@ import { parseWithAI, type AIProviderConfig } from '../src/lib/ai';
 import { planOutputs } from '../src/lib/outputs';
 import { agruparCreditos } from '../src/lib/grouping';
 
-// Helper para Ollama (fragmentos pequeños - un crédito por llamada)
-function buildOllamaPayload(paragraph: string, eventType: 'xv' | 'wedding') {
-  return {
-    model: 'gemma3:12b',
-    prompt: `Eres un asistente que extrae datos de créditos para videos de bodas y quinceañeras.
-
-Recibes un texto con la información de UN crédito. Debes extraer:
-- name: nombre de la persona
-- relationship: parentesco o rol (ej. Madre, Padre, Padrinos, Abuelos)
-- template: "${eventType === 'xv' ? 'xv-rose-gold' : 'wedding-classic'}"
-- duration: segundos (número entero entre 1 y 15)
-
-Texto: "${paragraph}"
-
-Responde SOLO con un objeto JSON válido, sin texto adicional, sin markdown:
-{"name": "...", "relationship": "...", "template": "...", "duration": 5}`,
-    stream: false,
-    format: 'json',
-  };
-}
-
-function parseOllamaResponse(raw: string): any {
-  let parsed: any;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return { name: '', relationship: '', template: 'xv-rose-gold', duration: 5 };
-    parsed = JSON.parse(match[0]);
-  }
-  return {
-    name: String(parsed.name ?? ''),
-    relationship: String(parsed.relationship ?? ''),
-    template: (parsed.template === 'wedding-classic' ? 'wedding-classic' : 'xv-rose-gold'),
-    duration: Math.max(1, Math.min(15, Number(parsed.duration) || 5)),
-  };
-}
-
-const OLLAMA_URL = 'http://127.0.0.1:11434/api/generate';
-
 const app = express();
 const PORT = 3001;
 
@@ -60,10 +20,9 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, server: 'credits-studio-render', port: PORT, renderLock });
 });
 
-// AI parse batch: usa el proveedor de IA seleccionado
-// Ollama no sigue bien instrucciones de array, así que se divide el párrafo
-// en fragmentos pequeños y se llama por cada uno. Otros proveedores reciben todo de una vez.
-// La agrupación final usa agruparCreditos() (lógica de negocio compartida).
+// AI parse batch: todos los proveedores (incluido Ollama) reciben el párrafo
+// completo con el mismo prompt. La agrupación final usa agruparCreditos()
+// (lógica de negocio compartida con el parser local).
 app.post('/api/ai-parse-batch', async (req, res) => {
   try {
     const { paragraph, eventType, ai } = req.body as { paragraph: string; eventType: 'xv' | 'wedding'; ai?: AIProviderConfig };
@@ -72,48 +31,15 @@ app.post('/api/ai-parse-batch', async (req, res) => {
     }
 
     const config: AIProviderConfig = ai ?? { provider: 'ollama' };
-    const isOllama = config.provider === 'ollama';
+    const { credits } = await parseWithAI(paragraph, eventType, config);
 
-    let credits: any[] = [];
-
-    if (isOllama) {
-      // Ollama: dividir en fragmentos pequeños (también por coma) y llamar uno por uno
-      const fragments = paragraph
-        .split(/(?:\.\s+|\n+|\r+|--+|---+|;\s+|,\s+)/)
-        .map((s) => s.trim())
-        .filter((s) => s.length > 2);
-
-      for (const fragment of fragments) {
-        try {
-          const payload = buildOllamaPayload(fragment, eventType);
-          const response = await fetch(OLLAMA_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          if (!response.ok) continue;
-          const data = await response.json();
-          const raw = data.response ?? '';
-          const parsed = parseOllamaResponse(raw);
-          if (parsed.name || parsed.relationship) {
-            credits.push(parsed);
-          }
-        } catch {
-          // Ignorar fragmentos que fallen
-        }
-      }
-    } else {
-      // Otros proveedores: enviar todo el párrafo de una vez
-      const { credits: allCredits } = await parseWithAI(paragraph, eventType, config);
-      credits = allCredits;
-    }
-
-    // Agrupar con la lógica de negocio compartida (mismas reglas que el parser local)
     const grouped = agruparCreditos(
       credits.map((c) => ({
         name: c.name,
         relationship: c.relationship,
         role: c.role,
+        gender: c.gender,
+        declaredGender: c.declaredGender,
         hasSurname: undefined,
         template: c.template || (eventType === 'xv' ? 'xv-rose-gold' : 'wedding-classic'),
         duration: c.duration,
@@ -125,6 +51,7 @@ app.post('/api/ai-parse-batch', async (req, res) => {
         name: c.name,
         relationship: c.relationship,
         role: c.role,
+        gender: c.gender,
         template: c.template,
         duration: c.duration,
         hasSurname: c.hasSurname,

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { parseWithAI } from '../ai-providers';
+import { agruparCreditos } from '../grouping';
 
 const OVRRIDE_JSON = JSON.stringify([
   { name: 'María García', relationship: 'Padres', template: 'xv-rose-gold', duration: 5 },
@@ -88,6 +89,40 @@ describe('parseWithAI', () => {
     await expect(
       parseWithAI('texto', 'xv', { provider: 'ollama', baseUrl: 'http://x' }),
     ).rejects.toThrow(/Ollama error: 500/);
+  });
+
+  it('conserva role y gender de la IA y usa la misma agrupación', async () => {
+    const arr = JSON.stringify([
+      {
+        name: 'Carlos Ruiz',
+        relationship: 'Padrinos',
+        role: 'corona',
+        gender: 'male',
+        template: 'xv-rose-gold',
+        duration: 5,
+      },
+      {
+        name: 'Elena Torres',
+        relationship: 'Padrinos',
+        role: 'corona',
+        gender: 'female',
+        template: 'xv-rose-gold',
+        duration: 5,
+      },
+    ]);
+    globalThis.fetch = mockFetchOnce({ response: arr }) as typeof fetch;
+
+    const r = await parseWithAI('texto', 'xv', { provider: 'ollama', baseUrl: 'http://x' });
+    expect(r.credits[0].role).toBe('corona');
+    expect(r.credits[0].gender).toBe('male');
+    expect(r.credits[1].gender).toBe('female');
+
+    const grouped = agruparCreditos(r.credits);
+    expect(grouped.credits.map((c) => c.name)).toEqual(['Carlos Ruiz', 'Elena Torres']);
+    expect(grouped.credits.map((c) => c.relationship)).toEqual([
+      'Padrino de Corona',
+      'Madrina de Corona',
+    ]);
   });
 
   it('clamp duration entre 4 y 8', async () => {

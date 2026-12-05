@@ -1,10 +1,17 @@
 import type { ParsedCredit } from './ai-providers';
 import { canonicalCategory, type CanonicalCategory } from './categories';
-import type { FuncionCanonica } from '../config/funciones';
+import { FUNCIONES_CANANICAS, type FuncionCanonica } from '../config/funciones';
 import { agruparCreditos, tieneApellido } from './grouping';
 
 export interface Warning {
-  type: 'nombre_inventado' | 'nombre_omitido' | 'categoria_desconocida' | 'fallo_ia' | 'mezcla_apellido';
+  type:
+    | 'nombre_inventado'
+    | 'nombre_omitido'
+    | 'categoria_desconocida'
+    | 'fallo_ia'
+    | 'mezcla_apellido'
+    | 'genero_ambiguo'
+    | 'nombre_duplicado';
   message: string;
   context?: string;
 }
@@ -45,6 +52,19 @@ const PALABRAS_CATEGORIA = new Set([
   'rosa', 'rosas', 'vestido', 'vestidos', 'camara', 'cámara', 'camaras', 'cámaras',
   'niña', 'niñas', 'niño', 'niños', 'mama', 'mamá', 'papa', 'papá',
 ]);
+
+/**
+ * Palabras de funciones (incluidas variantes con typos) que pueden aparecer
+ * dentro de una cabecera: "Padrinos de coroma:", "Madrina de bivlia:".
+ * Se derivan del catálogo de `funciones.ts` para no duplicar listas.
+ */
+const PALABRAS_FUNCION = new Set<string>();
+for (const clave of Object.keys(FUNCIONES_CANANICAS)) {
+  for (const palabra of normalizeText(clave).split(/\s+/)) {
+    if (palabra) PALABRAS_FUNCION.add(palabra);
+  }
+}
+PALABRAS_FUNCION.add('sorpresa');
 
 const HEADER_KEYS = [
   'damas y chambelanes',
@@ -288,7 +308,7 @@ function esNombreValido(name: string): boolean {
 
 function esPalabraCategoria(palabra: string): boolean {
   const clean = palabra.replace(/[.,;:]+$/, '').toLowerCase();
-  return PALABRAS_CATEGORIA.has(clean);
+  return PALABRAS_CATEGORIA.has(clean) || PALABRAS_FUNCION.has(clean);
 }
 
 interface CabeceraMatch {
@@ -317,12 +337,12 @@ function encontrarTodasCabeceras(texto: string): CabeceraMatch[] {
     return j < 0 || original[j] === '\n';
   };
 
-  /** Inicio de línea O tras coma (nueva entrada en la misma línea): "papa X, mama Y" */
+  /** Inicio de línea o tras coma/punto: "papa X, mama Y", "Carlos. Madrina de biblia: ..." */
   const esBuenComienzo = (pos: number): boolean => {
     if (esInicioLinea(pos)) return true;
     let j = pos - 1;
     while (j >= 0 && (original[j] === ' ' || original[j] === '\t')) j--;
-    return j >= 0 && (original[j] === ',' || original[j] === ';');
+    return j >= 0 && (original[j] === ',' || original[j] === ';' || original[j] === '.');
   };
 
   for (const key of keys) {
@@ -618,6 +638,7 @@ export function parseParagraph(
         name,
         relationship: catLabel,
         role: bloque.role,
+        declaredGender: bloque.category.declaredGender,
         template: eventType === 'xv' ? 'xv-rose-gold' : 'wedding-classic',
         duration: 5,
         hasSurname: tieneApellido(name),
@@ -705,6 +726,7 @@ export function parseParagraph(
     name: c.name,
     relationship: c.relationship,
     role: c.role,
+    gender: c.gender,
     template: c.template,
     duration: c.duration,
     hasSurname: c.hasSurname,

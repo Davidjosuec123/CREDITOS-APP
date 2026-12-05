@@ -6,12 +6,12 @@
 
 | Categoría | Comportamiento |
 |-----------|----------------|
-| Padres (Madre, Padre, Papá, Mamá) | Un video por cada entrada (pareja unida con "y" = una entrada) |
+| Padres (Madre, Padre, Papá, Mamá) | Papá y mamá en entradas separadas se unen en UNA pareja (regla 1). Una pareja ya unida con "y"/"&" queda tal cual. |
 | Abuelos (Abuelo, Abuela, Abuelos) | Un video por cada entrada |
 | Quinceañera / Quinceañero | Un video individual |
 | Chambelanes, Damas, Corte de Honor, "Damas y Chambelanes" | Ver regla 2 |
-| Padrinos / Madrinas (incl. "de Honor") | Ver regla 3 |
-| Función específica (corona, anillos, regalo sorpresa, arras, etc.) | Ver regla 4 |
+| Padrinos / Madrinas genéricos (incl. "de Honor") | Todos los nombres en UN solo crédito (regla 3) |
+| Función específica (corona, anillos, regalo sorpresa, arras, etc.) | Una persona por crédito; título Padrino/Madrina (regla 4) |
 | Otras categorías | Un video por persona |
 
 ### 1.1 Prefijos de cabecera
@@ -23,6 +23,17 @@ Ej: `Nombre de padres:`, `Nombres de padrinos:`, `Nombre de Damas y Chambelanes:
 - **`y` / `e`** → UNEN (pareja o van juntos): `Juan y Celia` = una sola entrada.
 - **`&`** → UNEN igual que `y` y se conserva en el nombre: `Aracely & Mauricio`.
 - En padres/abuelos: `Jessica y Guillermo Barcenas` = una entrada (pareja); `María García, José López` = dos entradas.
+
+### 1.3 Parejas de padres (regla de oro)
+
+- `Papá: Juan` y `Mamá: Petra` en entradas separadas → **un solo crédito**
+  `name: "Juan y Petra"`, `relationship: "Padres"`.
+- Se emparejan **por orden de aparición**, sin importar si mamá va primero:
+  `Mamá: Petra` + `Papá: Juan` → `"Petra y Juan"`.
+- Varias parejas se emparejan en orden: papá 1 + mamá 1, papá 2 + mamá 2, etc.
+- Si falta uno de los dos, se conserva el nombre solo, sin inventar pareja.
+- Una pareja que ya viene junta (`Juan y María`) no se vuelve a emparejar.
+- Solo aplica a categoría **Padres**; abuelos, hermanos y padrinos no se emparejan así.
 
 ## 2. Corte de Honor / Chambelanes / Damas de Honor
 
@@ -41,32 +52,58 @@ Ej: `Nombre de padres:`, `Nombres de padrinos:`, `Nombre de Damas y Chambelanes:
 - Se emite un aviso `mezcla_apellido`.
 - **Decisión (David, opción B)**: cada nombre genera su propio video individual (con su `hasSurname` correspondiente).
 
-## 3. Padrinos / Madrinas
+## 3. Padrinos / Madrinas genéricos
 
-**Condición A**: Más de 4 nombres Y tienen apellido (sin función específica)
-- Dividir en grupos equilibrados de máximo 4 personas por video.
+Aplica cuando la categoría es "Padrinos", "Madrinas", "Padrinos de Honor", etc.
+y **no** hay una función específica.
 
-**Condición B**: Solo nombres (sin apellido, sin función)
-- Agrupar todos en un solo campo `name` separados por comas.
+- TODOS los nombres van en **un solo crédito**, separados por coma en `name`.
+- **Sin tope de 4**: no se divide aunque haya 5, 8 o más personas.
+- **No se divide por apellidos**: la presencia o ausencia de apellido no cambia la agrupación.
+- Se respeta el orden de aparición y se eliminan duplicados exactos (con aviso `nombre_duplicado`).
+- Si todas las personas son mujeres, el título visible pasa de "Padrinos" a "Madrinas".
+- Ejemplo: `Padrinos: Ana, Luis, Pedro, María, Elena` → un crédito
+  `name: "Ana, Luis, Pedro, María, Elena"`, `relationship: "Padrinos"`.
 
-**Condición C**: Función específica incluida (padrino de corona, madrina de anillos, etc.)
-- ≤4 personas → cada una genera su propio video individual.
-- >4 personas con función → grupos equilibrados de máximo 4 conservando la función.
-- La función se guarda en el campo **`role`** (ej. `corona`, `anillos`, `biblia`).
-- El campo `relationship` queda **limpio** (ej. `Padrinos`), sin sufijos.
-- Ejemplo: "Carlos Ruiz" con función "corona" → `name: "Carlos Ruiz"`, `relationship: "Padrinos"`, `role: "corona"`.
+## 4. Función específica de padrinos/madrinas
 
-## 4. Detección de función específica
+Una función específica (corona, anillos, regalo sorpresa, arras, biblia, etc.)
+genera **un crédito por persona**, sin importar cuántas sean.
 
-Palabras clave que activan `role` en padrinos/madrinas (ver `src/config/funciones.ts`):
-- corona
-- regalo sorpresa
-- anillos
-- arras
-- bibli → biblia
-- velas
+- La función se guarda normalizada en el campo **`role`** (ej. `corona`, `anillos`, `biblia`).
+- El campo `relationship` es el título visible y respeta el género:
+  `Padrino de Corona`, `Madrina de Biblia`, `Padrino de Regalo Sorpresa`.
+- El nombre nunca se modifica para "cuadrar" el género.
+- Si el género no se puede determinar, se usa `Padrinos de …` y se emite el
+  aviso `genero_ambiguo` para revisión manual.
+
+### 4.1 Prioridad del género
+
+1. **Explícito en el texto**: `padrino` / `padre` / `papá` → masculino;
+   `madrina` / `madre` / `mamá` → femenino.
+2. **Plural evaluado por persona**: "Padrinos"/"Madrinas" no asignan género a
+   todos; cada nombre se evalúa por separado.
+3. **IA individual por nombre** (`gender` en la respuesta) cuando está disponible.
+4. **Nombre inequívoco** (diccionario de apoyo en `src/lib/gender.ts`).
+5. **Ambiguo** → no se adivina: aviso `genero_ambiguo`.
+
+El campo opcional **`gender`** (`"male"` / `"female"`) se guarda en el crédito.
+Los proyectos JSON antiguos sin `gender` siguen cargando sin cambios.
+
+## 4.2 Detección de funciones (variantes y typos)
+
+El catálogo está en `src/config/funciones.ts` e incluye singulares, plurales,
+acentos y errores comunes. Algunos ejemplos:
+- corona / coronas / coroma
+- regalo / regalo sorpresa / regalos
+- biblia / la biblia / bivlia
+- anillo / anillos / anilo
+- arras / aras / arraz
+- ramo, tocado, brindis, velas, lazo, pastel, recuerdos, velación
+- esclava, aretes, cadena, juguete, rosario, misa, rosa, vestido, cámara
 - cojín / cojin
-- lazo, ramo, brindis, pastel, recuerdos, velación
+
+Una palabra de función dentro de una cabecera no se interpreta como nombre.
 
 ## 5. Nombres con vs sin apellido
 
@@ -114,6 +151,6 @@ La configuración (proveedor + key) se guarda en `localStorage` del navegador.
 
 ## 10. Fiabilidad del parseo
 
-- **Nunca se descarta un nombre en silencio**: todo texto no reconocido va a `unparsed`; todo dudoso va a `warnings` (`nombre_omitido`, `nombre_inventado`, `categoria_desconocida`, `mezcla_apellido`, `fallo_ia`).
+- **Nunca se descarta un nombre en silencio**: todo texto no reconocido va a `unparsed`; todo dudoso va a `warnings` (`nombre_omitido`, `nombre_inventado`, `categoria_desconocida`, `mezcla_apellido`, `genero_ambiguo`, `nombre_duplicado`, `fallo_ia`).
 - Verificación cruzada: tokens con mayúscula del párrafo (por línea, cortando en puntuación) vs. nombres en créditos (bidireccional). Se excluyen palabras de cabecera (`Nombre`, `Nombres`, etc.).
 - La pantalla de revisión muestra avisos y texto sin procesar antes de aceptar.

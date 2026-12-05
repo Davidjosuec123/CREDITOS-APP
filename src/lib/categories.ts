@@ -1,4 +1,5 @@
 import { FUNCIONES_CANANICAS, type FuncionCanonica } from '../config/funciones';
+import type { Gender } from '../data/schema';
 
 export type CreditKind =
   | 'padres'
@@ -14,6 +15,8 @@ export interface CanonicalCategory {
   kind: CreditKind;
   label: string;
   role?: FuncionCanonica;
+  /** Género que declara la cabecera, solo si es singular ("Madre", "Padrino"...). */
+  declaredGender?: Gender;
 }
 
 const HEADERS_NORMALIZADOS: Record<string, CreditKind> = {
@@ -365,6 +368,43 @@ const LABELS_CANONICOS: Record<CreditKind, string> = {
 
 const PREPOSICIONES = new Set(['de', 'del', 'la', 'el', 'y', 'en', 'a', 'las', 'los', 'con', 'por', 'para']);
 
+/**
+ * Género declarado por la PRIMERA palabra de la clave. Los plurales
+ * ("padrinos", "madrinas", "padres") no declaran género: cada persona se
+ * evalúa por separado. "Abuelos de la quinceañera" tampoco hereda el femenino
+ * de "quinceañera".
+ */
+const GENERO_PRIMERA_PALABRA: Record<string, Gender> = {
+  madre: 'female',
+  mama: 'female',
+  mamas: 'female',
+  padre: 'male',
+  papa: 'male',
+  papas: 'male',
+  abuela: 'female',
+  abuelo: 'male',
+  hermana: 'female',
+  hermano: 'male',
+  hija: 'female',
+  hijo: 'male',
+  nina: 'female',
+  nino: 'male',
+  quinceanera: 'female',
+  quinceanero: 'male',
+  madrina: 'female',
+  padrino: 'male',
+  dama: 'female',
+  damas: 'female',
+  chambelan: 'male',
+  reina: 'female',
+  rey: 'male',
+};
+
+function generoDeclaradoDeClave(clave: string): Gender | undefined {
+  const primera = clave.split(/\s+/)[0];
+  return primera ? GENERO_PRIMERA_PALABRA[primera] : undefined;
+}
+
 function normalizeText(raw: string): string {
   return raw
     .toLowerCase()
@@ -424,31 +464,36 @@ export function canonicalCategory(raw: string): CanonicalCategory {
 
 function buildResult(clave: string, raw: string): CanonicalCategory {
   const kind = HEADERS_NORMALIZADOS[clave];
+  const declaredGender = generoDeclaradoDeClave(clave);
   if (kind === 'padrinos') {
     // Label descriptivo ("Padrinos de Aretes") cuando la clave lo trae;
     // si es solo "padrinos"/"padrino" con función en el texto, label limpio + role.
     const label = LABEL_PREFERIDO[clave] ?? 'Padrinos';
-    return { kind, label, role: extraerFuncion(raw) };
+    return { kind, label, role: extraerFuncion(raw), declaredGender };
   }
   if (kind === 'quinceanera') {
-    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.quinceanera };
+    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.quinceanera, declaredGender };
   }
   if (kind === 'hermanos') {
-    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.hermanos };
+    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.hermanos, declaredGender };
   }
   if (kind === 'recuerdo') {
-    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.recuerdo };
+    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.recuerdo, declaredGender };
   }
   if (kind === 'abuelos') {
-    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.abuelos };
+    return { kind, label: LABEL_PREFERIDO[clave] ?? LABELS_CANONICOS.abuelos, declaredGender };
   }
-  return { kind, label: LABEL_PREFERIDO[clave] ?? titleCase(clave) };
+  return { kind, label: LABEL_PREFERIDO[clave] ?? titleCase(clave), declaredGender };
 }
 
 export function extraerFuncion(texto: string): FuncionCanonica | undefined {
   const normalized = normalizeText(texto);
-  // Itera en orden de inserción: multi-palabra primero
-  for (const [clave, valor] of Object.entries(FUNCIONES_CANANICAS)) {
+  // Las claves más largas primero: "velación" antes que "vela",
+  // "regalo sorpresa" antes que "regalo".
+  const entradas = Object.entries(FUNCIONES_CANANICAS).sort(
+    ([a], [b]) => b.length - a.length,
+  );
+  for (const [clave, valor] of entradas) {
     if (normalized.includes(normalizeText(clave))) {
       return valor;
     }

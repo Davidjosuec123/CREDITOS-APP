@@ -102,14 +102,15 @@ describe('agruparCreditos - corte/chambelanes/damas con apellido', () => {
 });
 
 describe('agruparCreditos - padrinos con función', () => {
-  it('padrino con función → video individual, sufijo en relationship', () => {
+  it('padrino/madrina con función → video individual y título según género', () => {
     const r = agruparCreditos([
       { ...baseCredit('Carlos Ruiz', 'Padrinos', true), role: 'corona' },
       { ...baseCredit('Elena Torres', 'Padrinos', true), role: 'corona' },
     ]);
     expect(r.credits.length).toBe(2);
+    expect(r.credits[0].relationship).toBe('Padrino de Corona');
+    expect(r.credits[1].relationship).toBe('Madrina de Corona');
     for (const c of r.credits) {
-      expect(c.relationship).toBe('Padrinos');
       expect(c.role).toBe('corona');
     }
   });
