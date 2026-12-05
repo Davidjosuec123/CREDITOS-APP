@@ -69,6 +69,8 @@ const HEADERS_NORMALIZADOS: Record<string, CreditKind> = {
   damas: 'corte',
   'corte de honor': 'corte',
   corte: 'corte',
+  cortejo: 'corte',
+  cortejos: 'corte',
   // Padrinos
   'padrinos de honor': 'padrinos',
   'madrinas de honor': 'padrinos',
@@ -205,6 +207,8 @@ const LABEL_PREFERIDO: Record<string, string> = {
   damas: 'Damas',
   'corte de honor': 'Corte de Honor',
   corte: 'Corte de Honor',
+  cortejo: 'Cortejo',
+  cortejos: 'Cortejos',
   madre: 'Madre',
   padre: 'Padre',
   papa: 'Papá',

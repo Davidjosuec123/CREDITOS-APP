@@ -35,35 +35,50 @@ Ej: `Nombre de padres:`, `Nombres de padrinos:`, `Nombre de Damas y Chambelanes:
 - Una pareja que ya viene junta (`Juan y María`) no se vuelve a emparejar.
 - Solo aplica a categoría **Padres**; abuelos, hermanos y padrinos no se emparejan así.
 
-## 2. Corte de Honor / Chambelanes / Damas de Honor
+## 2. Distribución inteligente de categorías grupales
 
-**Condición A**: Más de 4 nombres Y tienen apellido
-- Dividir en **grupos equilibrados** de máximo 4 personas por video.
-- Ejemplo: 5 nombres con apellido → 2 videos (**3 + 2**).
-- Ejemplo: 8 nombres con apellido → 2 videos (**4 + 4**).
-- Ejemplo: 9 nombres con apellido → 3 videos (**3 + 3 + 3**).
-- Ejemplo: 15 nombres con apellido → 4 videos equilibrados (ninguno con 1 sola persona).
+Aplica a **Chambelanes**, **Padrinos genéricos**, **Madrinas genéricas**,
+**Cortejos** y **Corte de Honor**. No aplica a padres, abuelos, hermanos ni a
+funciones individuales (padrino de corona, etc.).
 
-**Condición B**: Solo nombres (sin apellido)
-- Agrupar todos en un solo campo `name` separados por comas.
-- Un solo video para todos (sin tope de 4).
+- **1 a 4 personas** → un solo video (aunque 4 supere el máximo de grupo).
+- **5 o más personas** → se divide en grupos equilibrados de **máximo 3**,
+  con los grupos más pequeños primero y conservando el orden original.
+- Nunca se elimina, duplica ni modifica un nombre; la suma de personas de
+  todos los grupos es exactamente el total original.
+- Cada grupo genera un crédito/video propio con la misma categoría y plantilla.
 
-**Condición C**: Mezcla (algunos con apellido, otros sin)
-- Se emite un aviso `mezcla_apellido`.
-- **Decisión (David, opción B)**: cada nombre genera su propio video individual (con su `hasSurname` correspondiente).
+| Total | Distribución |
+|---|---|
+| 1 | 1 |
+| 2 | 2 |
+| 3 | 3 |
+| 4 | 4 |
+| 5 | 2 + 3 |
+| 6 | 3 + 3 |
+| 7 | 2 + 2 + 3 |
+| 8 | 2 + 3 + 3 |
+| 9 | 3 + 3 + 3 |
+| 10 | 2 + 2 + 3 + 3 |
+| 11 | 2 + 3 + 3 + 3 |
+| 12 | 3 + 3 + 3 + 3 |
+
+Implementado una sola vez en `distribuirEnGrupos()` (`src/lib/grouping.ts`); la
+comparten corte/chambelanes, cortejo y padrinos/madrinas genéricos.
 
 ## 3. Padrinos / Madrinas genéricos
 
 Aplica cuando la categoría es "Padrinos", "Madrinas", "Padrinos de Honor", etc.
 y **no** hay una función específica.
 
-- TODOS los nombres van en **un solo crédito**, separados por coma en `name`.
-- **Sin tope de 4**: no se divide aunque haya 5, 8 o más personas.
+- Todos los nombres forman **un grupo**, separados por coma en `name`.
 - **No se divide por apellidos**: la presencia o ausencia de apellido no cambia la agrupación.
 - Se respeta el orden de aparición y se eliminan duplicados exactos (con aviso `nombre_duplicado`).
 - Si todas las personas son mujeres, el título visible pasa de "Padrinos" a "Madrinas".
-- Ejemplo: `Padrinos: Ana, Luis, Pedro, María, Elena` → un crédito
-  `name: "Ana, Luis, Pedro, María, Elena"`, `relationship: "Padrinos"`.
+- Si el grupo supera **5 personas**, se aplica la distribución de la sección 2
+  en grupos de 2-3; cada grupo es un crédito con la misma relación.
+- Ejemplo: `Padrinos: Ana, Luis, Pedro, María, Elena` → 2 créditos
+  (`"Ana, Luis"` y `"Pedro, María, Elena"`).
 
 ## 4. Función específica de padrinos/madrinas
 
@@ -111,14 +126,16 @@ Una palabra de función dentro de una cabecera no se interpreta como nombre.
 - **Sin apellido**: todas las partes son de una palabra (ej. "María", "Aracely & Mauricio", "Juan y Celia").
 - Los conectores `y`, `e`, `&` no cuentan como palabra de apellido.
 
-Esta detección determina si se divide en grupos o se agrupan por coma.
+El apellido ya **no** decide la agrupación de corte, padrinos genéricos ni
+cortejo: esas categorías usan solo la distribución de la sección 2. El dato
+`hasSurname` se conserva para el estilo visual y la información del crédito.
 
 ## 6. Duración de videos
 
 - Mínima: 4 segundos.
 - Máxima: 8 segundos.
 - Por defecto: 5 segundos.
-- Cuando se dividen en grupos (más de 4 con apellido), cada grupo dura 5 segundos.
+- Cuando se dividen en grupos (más de 4 personas en categorías grupales), cada grupo dura 5 segundos.
 
 ## 7. Fuentes tipográficas (en video)
 

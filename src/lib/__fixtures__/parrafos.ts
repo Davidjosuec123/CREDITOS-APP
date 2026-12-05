@@ -41,20 +41,21 @@ export const FIXTURES: Fixture[] = [
     paragraph: 'Corte de honor: Juan García, María López, Carlos Ruiz, Ana Torres, Pedro Mendoza.',
     eventType: 'xv',
     expectedCredits: [
-      { name: 'Juan García, María López, Carlos Ruiz', relationship: 'Corte de Honor', hasSurname: true },
-      { name: 'Ana Torres, Pedro Mendoza', relationship: 'Corte de Honor', hasSurname: true },
+      { name: 'Juan García, María López', relationship: 'Corte de Honor', hasSurname: true },
+      { name: 'Carlos Ruiz, Ana Torres, Pedro Mendoza', relationship: 'Corte de Honor', hasSurname: true },
     ],
-    notes: '5 nombres con apellido → 2 videos (3+2).',
+    notes: '5 nombres con apellido → 2 videos (2+3).',
   },
   {
     id: 'corte-honor-8-apellido',
     paragraph: 'Corte de honor: Juan García, María López, Carlos Ruiz, Ana Torres, Pedro Mendoza, Lucía Ramírez, Diego Herrera, Elena Vargas.',
     eventType: 'xv',
     expectedCredits: [
-      { name: 'Juan García, María López, Carlos Ruiz, Ana Torres', relationship: 'Corte de Honor', hasSurname: true },
-      { name: 'Pedro Mendoza, Lucía Ramírez, Diego Herrera, Elena Vargas', relationship: 'Corte de Honor', hasSurname: true },
+      { name: 'Juan García, María López', relationship: 'Corte de Honor', hasSurname: true },
+      { name: 'Carlos Ruiz, Ana Torres, Pedro Mendoza', relationship: 'Corte de Honor', hasSurname: true },
+      { name: 'Lucía Ramírez, Diego Herrera, Elena Vargas', relationship: 'Corte de Honor', hasSurname: true },
     ],
-    notes: '8 nombres con apellido → 2 videos (4+4).',
+    notes: '8 nombres con apellido → 3 videos (2+3+3).',
   },
   {
     id: 'corte-honor-9-apellido',
@@ -137,12 +138,22 @@ export const FIXTURES: Fixture[] = [
       { name: 'Karla Elizabeth Barcenas', relationship: 'Quinceañera', hasSurname: true },
       { name: 'Jessica y Gerardo Barcenas', relationship: 'Padrinos de Honor', hasSurname: true },
       {
-        name: 'Mayra y Salvador Boyzo, Jorge Curiel, Adriana y Geovanni, Bertha y Hector Curiel, Lupita y Hipolito Llamas, Daniela y Miguel Aguilar',
+        name: 'Mayra y Salvador Boyzo, Jorge Curiel, Adriana y Geovanni',
         relationship: 'Padrinos',
         hasSurname: true,
       },
       {
-        name: 'Aracely & Mauricio, Alexa & Edwin, Lindsey & Jowell, Jasmin & Kennedy, Haeley & Andrei, Jiyai & Ricardo',
+        name: 'Bertha y Hector Curiel, Lupita y Hipolito Llamas, Daniela y Miguel Aguilar',
+        relationship: 'Padrinos',
+        hasSurname: true,
+      },
+      {
+        name: 'Aracely & Mauricio, Alexa & Edwin, Lindsey & Jowell',
+        relationship: 'Damas y Chambelanes',
+        hasSurname: false,
+      },
+      {
+        name: 'Jasmin & Kennedy, Haeley & Andrei, Jiyai & Ricardo',
         relationship: 'Damas y Chambelanes',
         hasSurname: false,
       },

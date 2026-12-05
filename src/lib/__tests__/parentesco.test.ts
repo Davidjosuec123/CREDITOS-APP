@@ -44,8 +44,8 @@ describe('REGLA 1 - padres unidos en pareja', () => {
   });
 });
 
-describe('REGLA 2 - padrinos/madrinas genéricos en un solo crédito', () => {
-  it('E) tres nombres → un solo crédito, separados por coma, sin tope', () => {
+describe('REGLA 2 - padrinos/madrinas genéricos agrupados', () => {
+  it('E) tres nombres → un solo crédito, separados por coma', () => {
     const r = parse('Padrinos: Ana, Luis, Pedro.');
     expect(r.credits.length).toBe(1);
     expect(r.credits[0].name).toBe('Ana, Luis, Pedro');
@@ -53,10 +53,13 @@ describe('REGLA 2 - padrinos/madrinas genéricos en un solo crédito', () => {
     expect(r.credits[0].role).toBeUndefined();
   });
 
-  it('F) más de cuatro nombres → sigue siendo un solo crédito', () => {
+  it('F) seis nombres → se agrupan y luego se reparten 3 + 3', () => {
     const r = parse('Padrinos: Ana, Luis, Pedro, María, Elena, Carlos.');
-    expect(r.credits.length).toBe(1);
-    expect(r.credits[0].name.split(', ').length).toBe(6);
+    expect(r.credits.map((c) => c.name)).toEqual([
+      'Ana, Luis, Pedro',
+      'María, Elena, Carlos',
+    ]);
+    expect(r.credits.map((c) => c.name.split(', ').length)).toEqual([3, 3]);
   });
 
   it('G) solo nombres sin apellido → no se divide por apellidos', () => {

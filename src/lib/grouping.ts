@@ -8,11 +8,11 @@ import {
   type FuentesGenero,
 } from './gender';
 
-export const MAX_POR_VIDEO = 4;
+/** Máximo de personas por video cuando hay que dividir. */
+export const MAX_POR_GRUPO = 3;
+/** Hasta esta cantidad de personas se mantiene un solo video (5 → 2+3). */
+export const MAX_SIN_DIVIDIR = 4;
 export const DURACION_DEFAULT = 5;
-
-// DECISIÓN (David): casos ≤4 con apellido → un solo video agrupado.
-// Mezcla con/sin apellido → cada nombre en su propio video individual (opción B).
 
 export type WarningType =
   | 'mezcla_apellido'
@@ -64,16 +64,30 @@ export function tieneApellido(name: string): boolean {
   return false;
 }
 
-function repartir<T>(items: T[], max = MAX_POR_VIDEO): T[][] {
-  const n = Math.ceil(items.length / max);
-  const base = Math.floor(items.length / n);
-  let extra = items.length % n;
-  let i = 0;
-  return Array.from({ length: n }, () => {
-    const size = base + (extra-- > 0 ? 1 : 0);
-    const chunk = items.slice(i, i + size);
-    i += size;
-    return chunk;
+/**
+ * Divide una lista en grupos equilibrados de máximo 3 personas.
+ * - 1 a 4 → un solo grupo (aunque 4 supere 3).
+ * - 5 o más → grupos de 2 o 3, con los grupos pequeños primero:
+ *   5 → 2+3, 6 → 3+3, 7 → 2+2+3, 8 → 2+3+3, 10 → 2+2+3+3.
+ * Mantiene el orden original y nunca descarta ni duplica elementos.
+ */
+export function distribuirEnGrupos<T>(items: T[]): T[][] {
+  if (items.length === 0) return [];
+  if (items.length <= MAX_SIN_DIVIDIR) return [items];
+
+  const cantidadGrupos = Math.ceil(items.length / MAX_POR_GRUPO);
+  const base = Math.floor(items.length / cantidadGrupos);
+  const extra = items.length % cantidadGrupos;
+  const tamanos = [
+    ...Array.from({ length: cantidadGrupos - extra }, () => base),
+    ...Array.from({ length: extra }, () => base + 1),
+  ];
+
+  let inicio = 0;
+  return tamanos.map((tamano) => {
+    const grupo = items.slice(inicio, inicio + tamano);
+    inicio += tamano;
+    return grupo;
   });
 }
 
@@ -112,6 +126,23 @@ function normalizeCredit(c: ParsedCreditInput): Credit {
     duration: Math.max(4, Math.min(8, c.duration ?? DURACION_DEFAULT)),
     order: 0,
     hasSurname: c.hasSurname ?? tieneApellido(c.name),
+  };
+}
+
+function creditDeGrupo(
+  grupo: ItemConMeta[],
+  relationship: string,
+  extra: Partial<Credit> = {},
+): Credit {
+  const name = grupo.map((item) => item.name).join(', ');
+  return {
+    ...normalizeCredit(grupo[0]),
+    name,
+    relationship,
+    gender: undefined,
+    hasSurname: grupo.some((item) => tieneApellido(item.name)),
+    duration: DURACION_DEFAULT,
+    ...extra,
   };
 }
 
@@ -229,8 +260,9 @@ function generoComun(generos: Array<Gender | undefined>): Gender | undefined {
 }
 
 /**
- * REGLA 2: Padrinos/Madrinas genéricos → TODOS los nombres en un solo crédito.
- * Sin tope de 4, sin dividir por apellidos, sin crear una etiqueta por persona.
+ * REGLA 2: Padrinos/Madrinas genéricos. Se juntan todos los nombres, se
+ * eliminan duplicados y, si hay más de 5, se distribuyen en grupos de 2-3.
+ * Sin tope de 4 y sin dividir por apellidos.
  */
 function agruparPadrinosGenericos(
   items: ItemConMeta[],
@@ -238,7 +270,7 @@ function agruparPadrinosGenericos(
   warnings: Warning[],
 ): Credit[] {
   const vistos = new Set<string>();
-  const nombres: string[] = [];
+  const unicos: ItemConMeta[] = [];
   let huboDuplicado = false;
 
   for (const item of items) {
@@ -249,7 +281,7 @@ function agruparPadrinosGenericos(
       continue;
     }
     vistos.add(clave);
-    nombres.push(item.name);
+    unicos.push(item);
   }
 
   if (huboDuplicado) {
@@ -260,10 +292,10 @@ function agruparPadrinosGenericos(
     });
   }
 
-  if (nombres.length === 0) return [];
+  if (unicos.length === 0) return [];
 
-  const generos = items.map((item) => resolverGenero(fuentesDe(item)));
-  const sinGenero = items
+  const generos = unicos.map((item) => resolverGenero(fuentesDe(item)));
+  const sinGenero = unicos
     .filter((_, index) => !generos[index])
     .map((item) => item.name);
   if (sinGenero.length > 0) {
@@ -273,17 +305,15 @@ function agruparPadrinosGenericos(
       context: label,
     });
   }
-  return [
-    {
-      ...normalizeCredit(items[0]),
-      name: nombres.join(', '),
-      relationship: etiquetaPadrinosGenerica(label, generos),
+
+  const relationship = etiquetaPadrinosGenerica(label, generos);
+  return distribuirEnGrupos(unicos).map((grupo) => {
+    const generosGrupo = grupo.map((item) => resolverGenero(fuentesDe(item)));
+    return creditDeGrupo(grupo, relationship, {
       role: undefined,
-      gender: generoComun(generos),
-      hasSurname: nombres.some((n) => tieneApellido(n)),
-      duration: DURACION_DEFAULT,
-    },
-  ];
+      gender: generoComun(generosGrupo),
+    });
+  });
 }
 
 /**
@@ -314,73 +344,13 @@ function agruparPadrinosConFuncion(
   });
 }
 
-function agruparCorte(items: ItemConMeta[], label: string, warnings: Warning[]): Credit[] {
-  const result: Credit[] = [];
-  const conApellido = items.filter((it) => tieneApellido(it.name));
-  const sinApellido = items.filter((it) => !tieneApellido(it.name));
-  const hayMezcla = conApellido.length > 0 && sinApellido.length > 0;
-
-  if (hayMezcla) {
-    warnings.push({
-      type: 'mezcla_apellido',
-      message: `Mezcla de nombres con y sin apellido en categoría "${label}" — cada nombre va en su propio video`,
-      context: label,
-    });
-    for (const item of items) {
-      result.push({
-        ...normalizeCredit(item),
-        relationship: label,
-        hasSurname: tieneApellido(item.name),
-      });
-    }
-    return result;
-  }
-
-  if (conApellido.length === 0) {
-    result.push({
-      ...normalizeCredit(items[0]),
-      name: items.map((it) => it.name).join(', '),
-      relationship: label,
-      gender: undefined,
-      hasSurname: false,
-      duration: DURACION_DEFAULT,
-    });
-    return result;
-  }
-
-  if (items.length <= MAX_POR_VIDEO) {
-    result.push({
-      ...normalizeCredit(items[0]),
-      name: items.map((it) => it.name).join(', '),
-      relationship: label,
-      gender: undefined,
-      hasSurname: true,
-      duration: DURACION_DEFAULT,
-    });
-    return result;
-  }
-
-  for (const grupo of repartir(conApellido, MAX_POR_VIDEO)) {
-    result.push({
-      ...normalizeCredit(grupo[0]),
-      name: grupo.map((it) => it.name).join(', '),
-      relationship: label,
-      gender: undefined,
-      hasSurname: true,
-      duration: DURACION_DEFAULT,
-    });
-  }
-  if (sinApellido.length > 0) {
-    result.push({
-      ...normalizeCredit(sinApellido[0]),
-      name: sinApellido.map((it) => it.name).join(', '),
-      relationship: label,
-      gender: undefined,
-      hasSurname: false,
-      duration: DURACION_DEFAULT,
-    });
-  }
-  return result;
+/**
+ * Chambelanes, corte de honor, cortejo y demás categorías grupales: hasta 5
+ * personas en un video; más de 5 se reparten en grupos equilibrados de 2-3.
+ * No se divide por apellidos (los nombres se conservan tal cual).
+ */
+function agruparCorte(items: ItemConMeta[], label: string): Credit[] {
+  return distribuirEnGrupos(items).map((grupo) => creditDeGrupo(grupo, label));
 }
 
 export function agruparCreditos(parsedCredits: ParsedCreditInput[]): AgrupamientoResult {
@@ -428,15 +398,15 @@ export function agruparCreditos(parsedCredits: ParsedCreditInput[]): Agrupamient
       continue;
     }
 
-    // Padrinos/Madrinas genéricos: todos juntos, sin tope.
+    // Padrinos/Madrinas genéricos: juntos y distribuidos si superan 5.
     if (kind === 'padrinos') {
       result.push(...agruparPadrinosGenericos(items, label, warnings));
       continue;
     }
 
-    // Corte / Chambelanes / Damas: reglas existentes.
+    // Corte / Chambelanes / Damas / Cortejos: distribución equilibrada.
     if (kind === 'corte') {
-      result.push(...agruparCorte(items, label, warnings));
+      result.push(...agruparCorte(items, label));
       continue;
     }
 

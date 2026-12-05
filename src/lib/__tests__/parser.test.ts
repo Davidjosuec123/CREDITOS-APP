@@ -12,29 +12,29 @@ describe('parseParagraph - fixtures', () => {
     }
   });
 
-  it('chambelanes solo nombres - todos juntos', () => {
+  it('chambelanes 5 nombres - se reparten 2+3', () => {
     const f = FIXTURES[1];
     const r = parseParagraph(f.paragraph, f.eventType);
-    expect(r.credits.length).toBe(1);
-    expect(r.credits[0].name).toContain('Juan');
-    expect(r.credits[0].name).toContain('Pedro');
-    expect(r.credits[0].name).toContain('Ana');
+    expect(r.credits.length).toBe(2);
+    expect(r.credits.map((c) => c.name.split(', ').length)).toEqual([2, 3]);
+    const todos = r.credits.flatMap((c) => c.name.split(', ')).join(' ');
+    expect(todos).toContain('Juan');
+    expect(todos).toContain('Pedro');
+    expect(todos).toContain('Ana');
   });
 
-  it('corte de honor 5 con apellido - 2 videos (3+2)', () => {
+  it('corte de honor 5 con apellido - 2 videos (2+3)', () => {
     const f = FIXTURES[2];
     const r = parseParagraph(f.paragraph, f.eventType);
     expect(r.credits.length).toBe(2);
-    expect(r.credits[0].name.split(', ').length).toBe(3);
-    expect(r.credits[1].name.split(', ').length).toBe(2);
+    expect(r.credits.map((c) => c.name.split(', ').length)).toEqual([2, 3]);
   });
 
-  it('corte de honor 8 con apellido - 2 videos (4+4)', () => {
+  it('corte de honor 8 con apellido - 3 videos (2+3+3)', () => {
     const f = FIXTURES[3];
     const r = parseParagraph(f.paragraph, f.eventType);
-    expect(r.credits.length).toBe(2);
-    expect(r.credits[0].name.split(', ').length).toBe(4);
-    expect(r.credits[1].name.split(', ').length).toBe(4);
+    expect(r.credits.length).toBe(3);
+    expect(r.credits.map((c) => c.name.split(', ').length)).toEqual([2, 3, 3]);
   });
 
   it('corte de honor 9 con apellido - 3 videos (3+3+3)', () => {

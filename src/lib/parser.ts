@@ -51,6 +51,7 @@ const PALABRAS_CATEGORIA = new Set([
   'lista', 'listado', 'integrantes',
   'rosa', 'rosas', 'vestido', 'vestidos', 'camara', 'cámara', 'camaras', 'cámaras',
   'niña', 'niñas', 'niño', 'niños', 'mama', 'mamá', 'papa', 'papá',
+  'cortejo', 'cortejos',
 ]);
 
 /**
@@ -72,6 +73,8 @@ const HEADER_KEYS = [
   'chambelanes y damas',
   'chambelan y damas',
   'corte de honor',
+  'cortejos',
+  'cortejo',
   'dama de honor',
   'damas de honor',
   'chambelanes de honor',
