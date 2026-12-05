@@ -158,30 +158,39 @@ export async function parseWithAI(
   eventType: 'xv' | 'wedding',
   config: AIProviderConfig
 ): Promise<ParseResult> {
+  const raw = await completeWithAI(buildPrompt(paragraph, eventType), config);
+  const credits = parseRawResponse(raw);
+  return { credits, raw };
+}
+
+/**
+ * Envía un prompt libre al proveedor configurado y devuelve el texto crudo.
+ * Lo usan tanto el parseo de párrafos como las sugerencias del validador.
+ */
+export async function completeWithAI(prompt: string, config: AIProviderConfig): Promise<string> {
   const provider = config.provider ?? 'ollama';
   const model = config.model ?? DEFAULT_MODELS[provider];
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URLS[provider];
-  const prompt = buildPrompt(paragraph, eventType);
 
   switch (provider) {
     case 'ollama':
-      return parseOllama(prompt, model, baseUrl);
+      return requestOllama(prompt, model, baseUrl);
     case 'groq':
-      return parseGroq(prompt, model, config.apiKey ?? '', baseUrl);
+      return requestGroq(prompt, model, config.apiKey ?? '', baseUrl);
     case 'openai':
-      return parseOpenAI(prompt, model, config.apiKey ?? '', baseUrl);
+      return requestOpenAI(prompt, model, config.apiKey ?? '', baseUrl);
     case 'gemini':
-      return parseGemini(prompt, model, config.apiKey ?? '', baseUrl);
+      return requestGemini(prompt, model, config.apiKey ?? '', baseUrl);
     case 'claude':
-      return parseClaude(prompt, model, config.apiKey ?? '', baseUrl);
+      return requestClaude(prompt, model, config.apiKey ?? '', baseUrl);
     case 'deepseek':
-      return parseDeepseek(prompt, model, config.apiKey ?? '', baseUrl);
+      return requestOpenAI(prompt, model, config.apiKey ?? '', baseUrl);
     default:
-      return parseOllama(prompt, model, baseUrl);
+      return requestOllama(prompt, model, baseUrl);
   }
 }
 
-async function parseOllama(prompt: string, model: string, baseUrl: string): Promise<ParseResult> {
+async function requestOllama(prompt: string, model: string, baseUrl: string): Promise<string> {
   const response = await fetch(`${baseUrl}/api/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -189,12 +198,10 @@ async function parseOllama(prompt: string, model: string, baseUrl: string): Prom
   });
   if (!response.ok) throw new Error(`Ollama error: ${response.status}`);
   const data = await response.json();
-  const raw = data.response ?? '';
-  const credits = parseRawResponse(raw);
-  return { credits, raw };
+  return data.response ?? '';
 }
 
-async function parseGroq(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<ParseResult> {
+async function requestGroq(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<string> {
   if (!apiKey) throw new Error('Groq requiere API key');
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -211,12 +218,10 @@ async function parseGroq(prompt: string, model: string, apiKey: string, baseUrl:
   });
   if (!response.ok) throw new Error(`Groq error: ${response.status}`);
   const data = await response.json();
-  const raw = data.choices?.[0]?.message?.content ?? '';
-  const credits = parseRawResponse(raw);
-  return { credits, raw };
+  return data.choices?.[0]?.message?.content ?? '';
 }
 
-async function parseOpenAI(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<ParseResult> {
+async function requestOpenAI(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<string> {
   if (!apiKey) throw new Error('OpenAI requiere API key');
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -233,12 +238,10 @@ async function parseOpenAI(prompt: string, model: string, apiKey: string, baseUr
   });
   if (!response.ok) throw new Error(`OpenAI error: ${response.status}`);
   const data = await response.json();
-  const raw = data.choices?.[0]?.message?.content ?? '';
-  const credits = parseRawResponse(raw);
-  return { credits, raw };
+  return data.choices?.[0]?.message?.content ?? '';
 }
 
-async function parseGemini(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<ParseResult> {
+async function requestGemini(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<string> {
   if (!apiKey) throw new Error('Gemini requiere API key');
   const response = await fetch(`${baseUrl}/models/${model}:generateContent?key=${apiKey}`, {
     method: 'POST',
@@ -250,12 +253,10 @@ async function parseGemini(prompt: string, model: string, apiKey: string, baseUr
   });
   if (!response.ok) throw new Error(`Gemini error: ${response.status}`);
   const data = await response.json();
-  const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  const credits = parseRawResponse(raw);
-  return { credits, raw };
+  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
 }
 
-async function parseClaude(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<ParseResult> {
+async function requestClaude(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<string> {
   if (!apiKey) throw new Error('Claude requiere API key');
   const response = await fetch(`${baseUrl}/messages`, {
     method: 'POST',
@@ -273,14 +274,7 @@ async function parseClaude(prompt: string, model: string, apiKey: string, baseUr
   });
   if (!response.ok) throw new Error(`Claude error: ${response.status}`);
   const data = await response.json();
-  const raw = data.content?.[0]?.text ?? '';
-  const credits = parseRawResponse(raw);
-  return { credits, raw };
-}
-
-async function parseDeepseek(prompt: string, model: string, apiKey: string, baseUrl: string): Promise<ParseResult> {
-  if (!apiKey) throw new Error('DeepSeek requiere API key');
-  return parseOpenAI(prompt, model, apiKey, baseUrl);
+  return data.content?.[0]?.text ?? '';
 }
 
 export const PROVIDER_LABELS: Record<AIProvider, string> = {

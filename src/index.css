@@ -273,3 +273,56 @@ code { padding: 2px 6px; font-family: var(--font-mono); font-size: 12px; color: 
 .color-hex { flex: 1 1 120px; min-width: 100px; font-family: var(--font-mono); text-transform: uppercase; }
 .color-error { margin-top: 6px; font-size: 12px; color: var(--danger); }
 
+/* ---------- Validación del proyecto ---------- */
+.validation-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.validation-head h2 { margin: 0; }
+.validation-hint { margin: 0 0 14px; max-width: 62ch; }
+
+.badge.is-error { background: var(--danger-soft); color: var(--danger); }
+.badge.is-warning { background: var(--warning-soft); color: var(--warning); }
+.badge.is-info { background: var(--accent-soft); color: var(--accent); }
+.badge.is-ok { background: var(--success-soft); color: var(--success); }
+
+.validation-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.validation-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--fill); border: 1px solid transparent; }
+.validation-stat-value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.validation-stat-label { font-size: 11px; font-weight: 500; color: var(--ink-2); }
+.validation-stat.is-error { background: var(--danger-soft); }
+.validation-stat.is-warning { background: var(--warning-soft); }
+.validation-stat.is-info { background: var(--accent-soft); }
+.validation-stat.is-ok { background: var(--success-soft); }
+
+.validation-ignored { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 10px 0 4px; }
+.validation-ignored button.link { height: auto; }
+
+.validation-group { margin-top: 18px; }
+.validation-group-title { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.validation-group-title.is-error { color: var(--danger); }
+.validation-group-title.is-warning { color: var(--warning); }
+.validation-group-title.is-info { color: var(--accent); }
+
+.validation-list { display: flex; flex-direction: column; gap: 10px; }
+.validation-issue { padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); border-left-width: 3px; }
+.validation-issue.is-error { border-left-color: var(--danger); }
+.validation-issue.is-warning { border-left-color: var(--warning); }
+.validation-issue.is-info { border-left-color: var(--accent); }
+
+.validation-issue-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.validation-issue-title { font-size: 13px; color: var(--ink); }
+.validation-message { margin: 0 0 6px; font-size: 13px; color: var(--ink-2); }
+.validation-targets { margin: 0 0 6px; padding-left: 18px; font-size: 12px; color: var(--ink-2); }
+.validation-targets button.link { height: auto; font-size: 12px; }
+.validation-suggestion { margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
+.validation-suggestion span { font-weight: 600; color: var(--ink); }
+
+.validation-ai { margin: 8px 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); }
+.validation-ai-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.validation-ai-text { margin: 0 0 4px; font-size: 13px; color: var(--ink); }
+.validation-ai-rationale { margin: 0 0 8px; }
+
+.validation-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.validation-actions button.link { height: auto; }
+
+@media (max-width: 560px) {
+  .validation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

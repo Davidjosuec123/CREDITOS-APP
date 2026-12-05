@@ -4,6 +4,12 @@ import path from 'node:path';
 import { renderBatch, type BatchResult } from '../src/lib/batch';
 import { loadEventFromText } from '../src/data/storage';
 import { parseWithAI, type AIProviderConfig } from '../src/lib/ai';
+import { completeWithAI } from '../src/lib/ai-providers';
+import {
+  buildValidationPrompt,
+  parseValidationResponse,
+  type ValidationAIRequest,
+} from '../src/lib/validation-ai';
 import { planOutputs } from '../src/lib/outputs';
 import { agruparCreditos } from '../src/lib/grouping';
 
@@ -57,6 +63,22 @@ app.post('/api/ai-parse-batch', async (req, res) => {
         hasSurname: c.hasSurname,
       })),
     );
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+// Validación asistida por IA: sugerencias puntuales, nunca cambios automáticos.
+app.post('/api/ai-validate', async (req, res) => {
+  try {
+    const { request, ai } = req.body as { request: ValidationAIRequest; ai?: AIProviderConfig };
+    if (!request || !request.kind || !request.name) {
+      return res.status(400).json({ error: 'request with kind and name is required' });
+    }
+
+    const config: AIProviderConfig = ai ?? { provider: 'ollama' };
+    const raw = await completeWithAI(buildValidationPrompt(request), config);
+    res.json(parseValidationResponse(request.kind, raw, request));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }

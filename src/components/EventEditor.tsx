@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Event, Credit, EventType } from '../data/schema';
 import { newCredit, newEvent, eventSlug } from '../data/schema';
 import { defaultTemplateForEventType } from '../templates/registry';
@@ -7,12 +7,53 @@ import { DEFAULT_TEXT_COLOR, TEMPLATE_DEFAULT_TEXT_COLOR } from '../data/colors'
 import { CreditEditor, CreditForm } from './CreditForm';
 import { ColorPicker } from './ColorPicker';
 import { ReviewScreen, type ReviewItem } from './ReviewScreen';
+import { ValidationPanel } from './ValidationPanel';
 import type { ParsedCredit, AIProvider, AIProviderConfig } from '../lib/ai';
 import { PROVIDER_LABELS, PROVIDER_REQUIRES_KEY } from '../lib/ai';
 import { parseParagraph, type Warning } from '../lib/parser';
+import {
+  separarPersonas,
+  validarEvento,
+  type ValidationFix,
+  type ValidationIssue,
+} from '../lib/validation';
+import {
+  requestValidationSuggestion,
+  type ValidationAIProposal,
+  type ValidationAISuggestion,
+} from '../lib/validation-ai';
 
 const RENDER_SERVER = 'http://localhost:3001';
 const AI_STORAGE_KEY = 'credits-studio-ai-config';
+
+function aplicarFix(credits: Credit[], fix: ValidationFix): Credit[] {
+  if (fix.kind === 'patches') {
+    return credits.map((credit) => {
+      const patch = fix.patches.find((entry) => entry.creditId === credit.id);
+      return patch ? { ...credit, ...patch.patch } : credit;
+    });
+  }
+
+  if (fix.kind === 'merge') {
+    const [keepId, ...rest] = fix.creditIds;
+    if (!keepId || !credits.some((credit) => credit.id === keepId)) return credits;
+    const removed = new Set(rest);
+    return credits
+      .filter((credit) => !removed.has(credit.id))
+      .map((credit) =>
+        credit.id === keepId ? { ...credit, ...fix.patch, gender: undefined } : credit,
+      )
+      .map((credit, index) => ({ ...credit, order: index }));
+  }
+
+  const index = credits.findIndex((credit) => credit.id === fix.creditId);
+  if (index < 0) return credits;
+  const base = credits[index];
+  const parts = fix.groups.map((name) => ({ ...base, id: crypto.randomUUID(), name }));
+  return [...credits.slice(0, index), ...parts, ...credits.slice(index + 1)].map(
+    (credit, order) => ({ ...credit, order }),
+  );
+}
 
 function loadAIConfig(): { provider: AIProvider; apiKey: string } | null {
   if (typeof window === 'undefined') return null;
@@ -38,6 +79,25 @@ export function EventEditor() {
   const [renderProgress, setRenderProgress] = useState<{ done: number; total: number; results: Array<{ name: string; ok: boolean; error?: string; outputPath?: string }> }>({ done: 0, total: 0, results: [] });
   const [serverOnline, setServerOnline] = useState<boolean | null>(null);
   const [review, setReview] = useState<{ items: ReviewItem[]; warnings: Warning[]; unparsed: string[] } | null>(null);
+  const [ignoredIssues, setIgnoredIssues] = useState<Set<string>>(new Set());
+  const [aiSuggestions, setAiSuggestions] = useState<Record<string, ValidationAISuggestion>>({});
+  const [aiErrors, setAiErrors] = useState<Record<string, string>>({});
+  const [aiLoadingIssueId, setAiLoadingIssueId] = useState<string | null>(null);
+  const [exportConfirm, setExportConfirm] = useState<ValidationIssue[] | null>(null);
+  const [fontsReady, setFontsReady] = useState<boolean>(
+    () => typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded',
+  );
+
+  const validation = useMemo(
+    () =>
+      validarEvento(
+        current,
+        // Antes de que las fuentes estén listas no se mide: así no se contamina
+        // la caché de Auto-Fit con anchos de la fuente de respaldo.
+        fontsReady ? {} : { measureText: () => undefined },
+      ),
+    [current, fontsReady],
+  );
 
   const createEvent = useCallback((type: EventType) => {
     const ev = newEvent({ type, name: `Nuevo ${type === 'xv' ? 'XV' : 'Boda'} Evento` });
@@ -220,6 +280,99 @@ export function EventEditor() {
     setReview(null);
   }, [current]);
 
+  const handleApplyFix = useCallback((issue: ValidationIssue) => {
+    if (!issue.fix) return;
+    const fix = issue.fix;
+    setCurrent((prev) =>
+      prev
+        ? {
+            ...prev,
+            credits: aplicarFix(prev.credits, fix),
+            updatedAt: new Date().toISOString(),
+          }
+        : prev,
+    );
+  }, []);
+
+  const handleIgnoreIssue = useCallback((issueId: string) => {
+    setIgnoredIssues((prev) => new Set(prev).add(issueId));
+  }, []);
+
+  const handleRestoreIgnored = useCallback(() => {
+    setIgnoredIssues(new Set());
+  }, []);
+
+  const handleEditCredit = useCallback((creditId: string) => {
+    const element = document.getElementById(`credit-${creditId}`);
+    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
+  const handleAskAI = useCallback(async (issue: ValidationIssue) => {
+    if (!current || !issue.aiAssist) return;
+    const target = issue.targets[0];
+    const credit = target ? current.credits.find((c) => c.id === target.creditId) : undefined;
+    if (!credit) return;
+
+    setAiLoadingIssueId(issue.id);
+    setAiErrors((prev) => {
+      const next = { ...prev };
+      delete next[issue.id];
+      return next;
+    });
+
+    try {
+      const projectNames = [...new Set(
+        current.credits.flatMap((c) => separarPersonas(c.name)).filter(Boolean),
+      )];
+      const suggestion = await requestValidationSuggestion(
+        {
+          kind: issue.aiAssist,
+          name: credit.name,
+          relationship: credit.relationship,
+          role: credit.role,
+          message: issue.message,
+          projectNames,
+        },
+        { provider: aiProvider, apiKey: aiApiKey.trim() || undefined },
+      );
+      setAiSuggestions((prev) => ({ ...prev, [issue.id]: suggestion }));
+    } catch (err) {
+      setAiErrors((prev) => ({
+        ...prev,
+        [issue.id]: err instanceof Error ? err.message : 'No se pudo consultar la IA',
+      }));
+    } finally {
+      setAiLoadingIssueId(null);
+    }
+  }, [current, aiProvider, aiApiKey]);
+
+  const handleApplyAI = useCallback((issue: ValidationIssue, proposal: ValidationAIProposal) => {
+    const target = issue.targets[0];
+    if (!target) return;
+    const patch: Partial<Credit> = {};
+    if (proposal.name) patch.name = proposal.name;
+    if (proposal.relationship) patch.relationship = proposal.relationship;
+    if (proposal.role) patch.role = proposal.role;
+    if (Object.keys(patch).length === 0) return;
+
+    setCurrent((prev) =>
+      prev
+        ? {
+            ...prev,
+            credits: prev.credits.map((credit) =>
+              credit.id === target.creditId ? { ...credit, ...patch } : credit,
+            ),
+            updatedAt: new Date().toISOString(),
+          }
+        : prev,
+    );
+    setAiSuggestions((prev) => {
+      const next = { ...prev };
+      delete next[issue.id];
+      return next;
+    });
+  }, []);
+
   const handleOpenInFinder = async (filePath: string) => {
     if (!filePath) return;
     try {
@@ -284,8 +437,36 @@ export function EventEditor() {
     }
   }, [aiProvider, aiApiKey]);
 
-  const handleExport = async () => {
+  // Revalidar cuando las fuentes terminen de cargar (medición real de Auto-Fit).
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.fonts) return;
+    let active = true;
+    document.fonts.ready.then(() => {
+      if (active) setFontsReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Al cambiar de proyecto, los avisos y sugerencias anteriores ya no aplican.
+  useEffect(() => {
+    setIgnoredIssues(new Set());
+    setAiSuggestions({});
+    setAiErrors({});
+    setAiLoadingIssueId(null);
+    setExportConfirm(null);
+  }, [current?.id]);
+
+  const handleExport = async (force = false) => {
     if (!current) return;
+    const critical = validation.issues.filter(
+      (issue) => !ignoredIssues.has(issue.id) && issue.severity === 'error',
+    );
+    if (!force && critical.length > 0) {
+      setExportConfirm(critical);
+      return;
+    }
     if (!serverOnline) {
       alert('El servidor de render no está corriendo. Inícialo con:\n  npm run render-server\n(Asegúrate de tener Ollama en localhost:11434 si usas la IA)');
       return;
@@ -394,6 +575,9 @@ export function EventEditor() {
 
   const projectDefaultTextColor =
     TEMPLATE_DEFAULT_TEXT_COLOR[defaultTemplateForEventType(current.type)] ?? DEFAULT_TEXT_COLOR;
+  const canUseAI =
+    serverOnline === true &&
+    (!PROVIDER_REQUIRES_KEY[aiProvider] || aiApiKey.trim().length > 0);
 
   return (
     <div className="app">
@@ -437,13 +621,31 @@ export function EventEditor() {
         />
       </div>
 
+      <div id="validacion-proyecto">
+        <ValidationPanel
+          result={validation}
+          credits={current.credits}
+          ignored={ignoredIssues}
+          aiSuggestions={aiSuggestions}
+          aiErrors={aiErrors}
+          aiLoadingId={aiLoadingIssueId}
+          canUseAI={canUseAI}
+          onApplyFix={handleApplyFix}
+          onIgnore={handleIgnoreIssue}
+          onRestoreIgnored={handleRestoreIgnored}
+          onAskAI={handleAskAI}
+          onApplyAI={handleApplyAI}
+          onEditCredit={handleEditCredit}
+        />
+      </div>
+
       <div className="card">
         <h2>Créditos ({current.credits.length})</h2>
         <div className="row" style={{ marginBottom: 12 }}>
           <button className="primary" onClick={addCredit}>+ Agregar crédito</button>
           <button
             className="primary"
-            onClick={handleExport}
+            onClick={() => handleExport()}
             disabled={rendering || !serverOnline || current.credits.length === 0}
             style={{ marginLeft: 'auto' }}
           >
@@ -459,7 +661,7 @@ export function EventEditor() {
 
         {current.credits.length === 0 && <div className="empty" style={{ padding: 20 }}>Sin créditos aún. Agrega uno para empezar.</div>}
         {current.credits.map((credit, i) => (
-          <div key={credit.id} className="card" style={{ marginBottom: 10, padding: 12 }}>
+          <div key={credit.id} id={`credit-${credit.id}`} className="card" style={{ marginBottom: 10, padding: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <span className="badge">Crédito #{i + 1}</span>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -505,6 +707,43 @@ export function EventEditor() {
           onRetryWithAI={handleRetryWithAI}
           aiLoading={processingAI}
         />
+      )}
+
+      {exportConfirm && (
+        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Errores críticos antes de exportar">
+          <div className="sheet">
+            <h2 style={{ marginTop: 0 }}>Hay errores críticos sin resolver</h2>
+            <p className="small">
+              Estos errores pueden afectar la integridad del proyecto. Las advertencias no bloquean
+              la exportación, pero conviene revisar esto antes de continuar.
+            </p>
+            <ul className="validation-targets" style={{ marginBottom: 16 }}>
+              {exportConfirm.map((issue) => (
+                <li key={issue.id}><strong>{issue.title}:</strong> {issue.message}</li>
+              ))}
+            </ul>
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button onClick={() => setExportConfirm(null)}>Cancelar</button>
+              <button
+                onClick={() => {
+                  setExportConfirm(null);
+                  document.getElementById('validacion-proyecto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                Revisar validación
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  setExportConfirm(null);
+                  void handleExport(true);
+                }}
+              >
+                Exportar de todos modos
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {renderProgress.total > 0 && (

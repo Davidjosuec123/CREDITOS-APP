@@ -325,6 +325,20 @@ Estilo: todos los componentes nuevos usan SOLO las clases de `docs/skills/estilo
   3. `git mv REGLAS_NOMBRES.md docs/historico/REGLAS_NOMBRES.md` (no borrar).
 
 ---------------------------------------------------------------
+## FASE 8 — Validador inteligente de datos
+---------------------------------------------------------------
+
+### [x] T37 — Validación antes de exportar (determinista + IA opcional)
+- Archivos: `src/lib/validation.ts`, `src/lib/validation-ai.ts`, `src/components/ValidationPanel.tsx`, `src/components/EventEditor.tsx`, `scripts/render-server.ts`, `src/lib/ai-providers.ts`, `src/index.css`, `src/lib/__tests__/validation*.test.ts`.
+- Cambio:
+  1. Motor determinista y puro: integridad, duplicados (ignora mayúsculas/tildes/espacios y no cruza funciones), nombres parecidos, parentesco, funciones desconocidas, longitud con el Auto-Fit real y distribución de grupos. Nunca muta los créditos.
+  2. Panel "Validación del proyecto" con errores/advertencias/información, resumen, aplicar corrección, corregir a mano, ignorar y restaurar; revalida al editar.
+  3. IA solo a pedido por incidencia (`/api/ai-validate`), con respuesta en JSON estricto y propuestas sin aplicar. No inventa nombres ni cambia parentescos sola.
+  4. Antes de exportar, los errores críticos piden confirmación; las advertencias no bloquean.
+- Listo cuando: lint, test y build pasan; las pruebas cubren duplicados, parecidos, funciones, padres separados, padrinos genéricos/con función, grupos >5, textos largos, proyectos antiguos y no mutación.
+- Verificación manual (usuario): abrir un proyecto real, revisar el panel, aplicar/ignorar avisos, pedir una sugerencia de IA y exportar con un error crítico para ver la confirmación.
+
+---------------------------------------------------------------
 ## OPCIONAL (no empezar sin que el usuario lo pida)
 ---------------------------------------------------------------
 
