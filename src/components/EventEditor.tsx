@@ -4,8 +4,15 @@ import { newCredit, eventSlug } from '../data/schema';
 import { defaultTemplateForEventType } from '../templates/registry';
 import { saveEvent } from '../data/storage';
 import { DEFAULT_TEXT_COLOR, TEMPLATE_DEFAULT_TEXT_COLOR } from '../data/colors';
+import {
+  DEFAULT_NAME_FONT_FAMILY,
+  DEFAULT_RELATIONSHIP_FONT_FAMILY,
+  NAME_FONT_OPTIONS,
+  RELATIONSHIP_FONT_OPTIONS,
+} from '../data/fonts';
 import { CreditFields, CreditOutput, ParagraphImporter } from './CreditForm';
 import { ColorPicker } from './ColorPicker';
+import { FontPicker } from './FontPicker';
 import { ReviewScreen, type ReviewItem } from './ReviewScreen';
 import { ValidationPanel } from './ValidationPanel';
 import { AppHeader, ServerChip } from './AppHeader';
@@ -689,6 +696,8 @@ export function EventEditor({ event, onExit }: EventEditorProps) {
                         credit={credit}
                         eventType={current.type}
                         projectTextColor={current.textColor}
+                        projectNameFontFamily={current.nameFontFamily}
+                        projectRelationshipFontFamily={current.relationshipFontFamily}
                         onChange={(updated) => updateCredit(credit.id, updated)}
                       />
                       <CreditOutput credit={credit} onOpenInFinder={handleOpenInFinder} />
@@ -807,11 +816,32 @@ export function EventEditor({ event, onExit }: EventEditorProps) {
             <section className="panel style-panel">
               <div className="panel-head">
                 <span className="eyebrow">Estilo del proyecto</span>
-                <h2>Color del texto</h2>
+                <h2>Tipografía y color</h2>
               </div>
-              <p className="muted">
-                Este color se aplica a todos los créditos del proyecto.
-              </p>
+
+              <FontPicker
+                label="Fuente de los nombres"
+                value={current.nameFontFamily}
+                defaultFamily={DEFAULT_NAME_FONT_FAMILY}
+                options={NAME_FONT_OPTIONS}
+                sample="Nombre"
+                onChange={(nameFontFamily) => updateEvent({ nameFontFamily })}
+              />
+
+              <div className="style-divider" aria-hidden="true" />
+
+              <FontPicker
+                label="Fuente de las categorías"
+                value={current.relationshipFontFamily}
+                defaultFamily={DEFAULT_RELATIONSHIP_FONT_FAMILY}
+                options={RELATIONSHIP_FONT_OPTIONS}
+                sample="Categoría"
+                italic
+                onChange={(relationshipFontFamily) => updateEvent({ relationshipFontFamily })}
+              />
+
+              <div className="style-divider" aria-hidden="true" />
+
               <ColorPicker
                 value={current.textColor}
                 defaultColor={projectDefaultTextColor}

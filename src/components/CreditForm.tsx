@@ -127,10 +127,19 @@ interface CreditFieldsProps {
   credit: Credit;
   eventType: 'xv' | 'wedding';
   projectTextColor?: string;
+  projectNameFontFamily?: string;
+  projectRelationshipFontFamily?: string;
   onChange: (credit: Credit) => void;
 }
 
-export function CreditFields({ credit, eventType, projectTextColor, onChange }: CreditFieldsProps) {
+export function CreditFields({
+  credit,
+  eventType,
+  projectTextColor,
+  projectNameFontFamily,
+  projectRelationshipFontFamily,
+  onChange,
+}: CreditFieldsProps) {
   const allowed = TEMPLATES_BY_EVENT[eventType];
 
   return (
@@ -200,6 +209,8 @@ export function CreditFields({ credit, eventType, projectTextColor, onChange }: 
           relationship={credit.relationship || 'Parentesco'}
           duration={credit.duration}
           textColor={projectTextColor}
+          nameFontFamily={projectNameFontFamily}
+          relationshipFontFamily={projectRelationshipFontFamily}
         />
       </div>
     </div>

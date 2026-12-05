@@ -352,6 +352,15 @@ Estilo: todos los componentes nuevos usan SOLO las clases de `docs/skills/estilo
 - Listo cuando: lint, test y build pasan; un proyecto nuevo se guarda al crearlo; un JSON importado aparece en Mis Proyectos; la base se crea sola y migra los proyectos existentes sin borrar los JSON.
 - Verificación manual (usuario): reiniciar `npm start`, ver la intro, crear una boda y unos XV, abrir Mis Proyectos, editar y recargar para comprobar el autoguardado, exportar un crédito.
 
+### [x] T39 — Fuentes por proyecto (nombres y categorías)
+- Archivos: `src/data/fonts.ts`, `src/data/schema.ts`, `src/lib/autofit.ts`, `src/lib/validation.ts`, `src/lib/batch.ts`, `src/compositions/credit-comp.tsx`, `src/templates/xv-rose-gold/index.tsx`, `src/templates/wedding-classic/index.tsx`, `src/components/CreditPreview.tsx`, `src/components/CreditForm.tsx`, `src/components/FontPicker.tsx`, `src/components/EventEditor.tsx`, `src/index.css`, `src/lib/__tests__/fonts.test.ts`.
+- Cambio:
+  1. `Event` guarda `nameFontFamily` y `relationshipFontFamily` (pila CSS). Sin campos, los proyectos antiguos usan **Trajan Pro** para nombres y **Lato** para categorías, igual que antes.
+  2. Las dos plantillas, la vista previa y el render MOV reciben las fuentes del proyecto; el Auto-Fit mide con la familia elegida (misma pila que dibuja la plantilla).
+  3. En la barra lateral, "Estilo del proyecto" incluye selector visual de fuente para nombres y para categorías, con muestra "Nombre"/"Categoría" y botón Restaurar.
+- Listo cuando: lint, test y build pasan; cambiar una fuente actualiza la vista previa y el MOV exportado; sin elegir nada se mantiene Trajan Pro/Lato.
+- Verificación manual (usuario): abrir un proyecto, cambiar la fuente de nombres y de categorías, ver la vista previa, exportar un crédito y comprobar el resultado.
+
 ---------------------------------------------------------------
 ## OPCIONAL (no empezar sin que el usuario lo pida)
 ---------------------------------------------------------------

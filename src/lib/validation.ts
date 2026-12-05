@@ -17,10 +17,13 @@ import {
   anchoMaximoSeguro,
   calcularTamanoAjustado,
   factorAnchoMaximo,
+  fontMeasure,
   medirAnchoTexto,
-  NAME_MEASURE_FONT,
-  RELATIONSHIP_MEASURE_FONT,
 } from './autofit';
+import {
+  DEFAULT_NAME_FONT_FAMILY,
+  DEFAULT_RELATIONSHIP_FONT_FAMILY,
+} from '../data/fonts';
 import { canonicalCategory } from './categories';
 import { inferirGeneroPorNombre } from './gender';
 import { distribuirEnGrupos, MAX_POR_GRUPO, MAX_SIN_DIVIDIR } from './grouping';
@@ -92,6 +95,10 @@ export interface ValidationOptions {
   measureText?: (text: string, font: string) => number | undefined;
   minNameFontSize?: number;
   minRelationshipFontSize?: number;
+  /** Fuente de nombres del proyecto; si falta, Trajan Pro. */
+  nameFontFamily?: string;
+  /** Fuente de categorías del proyecto; si falta, Lato. */
+  relationshipFontFamily?: string;
 }
 
 export interface FitMeasurement {
@@ -235,12 +242,17 @@ export function medirAjusteCredito(
 ): CreditFitMeasurement {
   const measure = options.measureText ?? medirAnchoTexto;
   const maxWidth = anchoMaximoSeguro(options.width ?? WIDTH);
+  const nameFont = fontMeasure(options.nameFontFamily ?? DEFAULT_NAME_FONT_FAMILY);
+  const relationshipFont = fontMeasure(
+    options.relationshipFontFamily ?? DEFAULT_RELATIONSHIP_FONT_FAMILY,
+    true,
+  );
   return {
-    name: fitText(credit.name, NAME_FONT_SIZE, NAME_MEASURE_FONT, maxWidth, measure),
+    name: fitText(credit.name, NAME_FONT_SIZE, nameFont, maxWidth, measure),
     relationship: fitText(
       credit.relationship,
       RELATIONSHIP_FONT_SIZE,
-      RELATIONSHIP_MEASURE_FONT,
+      relationshipFont,
       maxWidth,
       measure,
     ),
@@ -338,7 +350,11 @@ export function validarEvento(
   event: Event | null | undefined,
   options: ValidationOptions = {},
 ): ValidationResult {
-  return validarCreditos(event?.credits ?? [], options);
+  return validarCreditos(event?.credits ?? [], {
+    nameFontFamily: event?.nameFontFamily,
+    relationshipFontFamily: event?.relationshipFontFamily,
+    ...options,
+  });
 }
 
 /**

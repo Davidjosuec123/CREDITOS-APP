@@ -1,7 +1,11 @@
 import type { TemplateProps } from '../../data/schema';
 import { NAME_FONT_SIZE, RELATIONSHIP_FONT_SIZE } from '../../data/schema';
+import {
+  DEFAULT_NAME_FONT_FAMILY,
+  DEFAULT_RELATIONSHIP_FONT_FAMILY,
+} from '../../data/fonts';
 
-export function XVRoseGold({ name, relationship, width, height, opacity, blur, letterSpacingEm, scale, textColor, nameFontSize, relationshipFontSize }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
+export function XVRoseGold({ name, relationship, width, height, opacity, blur, letterSpacingEm, scale, textColor, nameFontSize, relationshipFontSize, nameFontFamily, relationshipFontFamily }: TemplateProps & { opacity: number; blur: number; letterSpacingEm: number }) {
   return (
     <div
       style={{
@@ -21,7 +25,7 @@ export function XVRoseGold({ name, relationship, width, height, opacity, blur, l
     >
       <div
         style={{
-          fontFamily: '"Trajan Pro", Trajan, serif',
+          fontFamily: nameFontFamily ?? DEFAULT_NAME_FONT_FAMILY,
           fontSize: nameFontSize ?? NAME_FONT_SIZE,
           fontWeight: 400,
           color: textColor,
@@ -38,7 +42,7 @@ export function XVRoseGold({ name, relationship, width, height, opacity, blur, l
       </div>
       <div
         style={{
-          fontFamily: '"Lato", sans-serif',
+          fontFamily: relationshipFontFamily ?? DEFAULT_RELATIONSHIP_FONT_FAMILY,
           fontSize: relationshipFontSize ?? RELATIONSHIP_FONT_SIZE,
           fontWeight: 400,
           fontStyle: 'italic',

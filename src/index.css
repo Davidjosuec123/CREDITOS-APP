@@ -1624,6 +1624,82 @@ input[type="color"] {
   width: 100%;
 }
 
+/* ---------- Selector de fuentes ---------- */
+.font-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.font-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.font-picker-head button.link {
+  height: auto;
+  white-space: nowrap;
+}
+
+.font-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+button.font-option {
+  height: auto;
+  min-height: 52px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  text-align: left;
+  color: var(--ink-2);
+  background: var(--fill);
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+button.font-option:hover {
+  color: var(--ink);
+  background: var(--fill-hover);
+  border-color: var(--line);
+}
+
+button.font-option.is-active {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.font-option-sample {
+  min-width: 30px;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.font-option-label {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.font-option-check {
+  display: flex;
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.style-divider {
+  height: 1px;
+  margin: 18px 0;
+  background: var(--line);
+}
+
 /* ---------- Selector de color ---------- */
 .color-picker {
   width: 100%;

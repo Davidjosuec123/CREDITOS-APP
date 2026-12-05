@@ -3,8 +3,9 @@ import { getTemplate } from '../templates/registry';
 import { normalizeHex } from '../data/colors';
 import { DEFAULT_FADE_ON_CONFIG, fadeOnValues, type FadeOnConfig } from '../templates/fadeon';
 import {
-  NAME_MEASURE_FONT,
-  RELATIONSHIP_MEASURE_FONT,
+  NAME_FONT_FAMILY,
+  RELATIONSHIP_FONT_FAMILY,
+  fontMeasure,
   useAutoFitFontSize,
 } from '../lib/autofit';
 import { useCurrentFrame } from 'remotion';
@@ -27,12 +28,19 @@ export interface CreditCompositionProps {
   duration: number;
   /** Color sólido del texto (#RRGGBB). Si falta, usa el de la plantilla. */
   textColor?: string;
+  /** Fuente de los nombres. Si falta, Trajan Pro. */
+  nameFontFamily?: string;
+  /** Fuente de las categorías. Si falta, Lato. */
+  relationshipFontFamily?: string;
   /** Ajustes opcionales de la animación de entrada (Fase 4). */
   animation?: Partial<FadeOnConfig>;
 }
 
 export function CreditComposition(props: CreditCompositionProps) {
   const { template, name, relationship, duration, textColor, animation } = props;
+  const nameFontFamily = props.nameFontFamily || NAME_FONT_FAMILY;
+  const relationshipFontFamily =
+    props.relationshipFontFamily || RELATIONSHIP_FONT_FAMILY;
   // Hooks siempre incondicionales, antes de cualquier return.
   const frame = useCurrentFrame();
 
@@ -43,7 +51,7 @@ export function CreditComposition(props: CreditCompositionProps) {
     text: name,
     baseFontSize: NAME_FONT_SIZE,
     compositionWidth: WIDTH,
-    measureFont: NAME_MEASURE_FONT,
+    measureFont: fontMeasure(nameFontFamily),
     letterSpacingStartEm: fadeConfig.letterSpacingStartEm,
     letterSpacingEndEm: fadeConfig.letterSpacingEndEm,
     zoomEndScale: fadeConfig.zoomEndScale,
@@ -52,7 +60,7 @@ export function CreditComposition(props: CreditCompositionProps) {
     text: relationship,
     baseFontSize: RELATIONSHIP_FONT_SIZE,
     compositionWidth: WIDTH,
-    measureFont: RELATIONSHIP_MEASURE_FONT,
+    measureFont: fontMeasure(relationshipFontFamily, true),
     letterSpacingStartEm: fadeConfig.letterSpacingStartEm,
     letterSpacingEndEm: fadeConfig.letterSpacingEndEm,
     zoomEndScale: fadeConfig.zoomEndScale,
@@ -96,6 +104,8 @@ export function CreditComposition(props: CreditCompositionProps) {
         textColor={resolvedTextColor}
         nameFontSize={nameFontSize}
         relationshipFontSize={relationshipFontSize}
+        nameFontFamily={nameFontFamily}
+        relationshipFontFamily={relationshipFontFamily}
       />
     </div>
   );

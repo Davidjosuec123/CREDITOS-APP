@@ -25,6 +25,10 @@ export interface Event {
   credits: Credit[];
   /** Color sólido del texto para todos los créditos (#RRGGBB). Si falta, se usa el de la plantilla. */
   textColor?: string;
+  /** Pila CSS de la fuente de los nombres. Si falta, se usa Trajan Pro. */
+  nameFontFamily?: string;
+  /** Pila CSS de la fuente de las categorías. Si falta, se usa Lato. */
+  relationshipFontFamily?: string;
 }
 
 export interface TemplateProps {
@@ -42,6 +46,10 @@ export interface TemplateProps {
   nameFontSize?: number;
   /** Tamaño del subtítulo calculado por Auto-Fit. Si falta, usa RELATIONSHIP_FONT_SIZE. */
   relationshipFontSize?: number;
+  /** Pila CSS de la fuente de los nombres. Si falta, usa Trajan Pro. */
+  nameFontFamily?: string;
+  /** Pila CSS de la fuente de las categorías. Si falta, usa Lato. */
+  relationshipFontFamily?: string;
 }
 
 export interface RenderJob {

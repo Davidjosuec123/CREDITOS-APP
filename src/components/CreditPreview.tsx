@@ -8,14 +8,30 @@ const PreviewComponent = CreditComposition as unknown as ComponentType<Record<st
 
 type CreditPreviewProps = CreditCompositionProps;
 
-export function CreditPreview({ template, name, relationship, duration, textColor }: CreditPreviewProps) {
+export function CreditPreview({
+  template,
+  name,
+  relationship,
+  duration,
+  textColor,
+  nameFontFamily,
+  relationshipFontFamily,
+}: CreditPreviewProps) {
   const durationInFrames = Math.max(1, Math.round(duration * FPS));
 
   return (
     <div className="credit-preview">
       <Player
         component={PreviewComponent}
-        inputProps={{ template, name, relationship, duration, textColor }}
+        inputProps={{
+          template,
+          name,
+          relationship,
+          duration,
+          textColor,
+          nameFontFamily,
+          relationshipFontFamily,
+        }}
         durationInFrames={durationInFrames}
         fps={FPS}
         compositionWidth={WIDTH}

@@ -52,6 +52,8 @@ export async function renderBatch({
           relationship: credit.relationship,
           duration: credit.duration,
           textColor: event.textColor,
+          nameFontFamily: event.nameFontFamily,
+          relationshipFontFamily: event.relationshipFontFamily,
         },
         outputLocation: outputPath,
       });

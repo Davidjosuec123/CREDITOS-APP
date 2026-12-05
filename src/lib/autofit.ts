@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { continueRender, delayRender, getRemotionEnvironment } from 'remotion';
+import {
+  DEFAULT_NAME_FONT_FAMILY,
+  DEFAULT_RELATIONSHIP_FONT_FAMILY,
+} from '../data/fonts';
 
 /** El texto puede ocupar como máximo el 90% del ancho (5% de margen por lado). */
 export const SAFE_AREA_RATIO = 0.9;
@@ -9,12 +13,17 @@ const SAFETY_FACTOR = 0.98;
 
 const REFERENCE_FONT_SIZE = 100;
 
-export const NAME_FONT_FAMILY = '"Trajan Pro", Trajan, serif';
-export const RELATIONSHIP_FONT_FAMILY = '"Lato", sans-serif';
+export const NAME_FONT_FAMILY = DEFAULT_NAME_FONT_FAMILY;
+export const RELATIONSHIP_FONT_FAMILY = DEFAULT_RELATIONSHIP_FONT_FAMILY;
+
+/** Fuente de medición para la familia elegida; debe coincidir con la plantilla. */
+export function fontMeasure(family: string, italic = false): string {
+  return `${italic ? 'italic ' : ''}400 ${REFERENCE_FONT_SIZE}px ${family}`;
+}
 
 /** Mismas familias y pesos que usan las plantillas, a tamaño de referencia. */
-export const NAME_MEASURE_FONT = `400 ${REFERENCE_FONT_SIZE}px ${NAME_FONT_FAMILY}`;
-export const RELATIONSHIP_MEASURE_FONT = `italic 400 ${REFERENCE_FONT_SIZE}px ${RELATIONSHIP_FONT_FAMILY}`;
+export const NAME_MEASURE_FONT = fontMeasure(NAME_FONT_FAMILY);
+export const RELATIONSHIP_MEASURE_FONT = fontMeasure(RELATIONSHIP_FONT_FAMILY, true);
 
 export interface TextFitMetrics {
   text: string;

@@ -67,7 +67,7 @@ export function ColorPicker({ value, defaultColor, onChange }: ColorPickerProps)
       <div className="color-picker-head">
         <div>
           <div className="color-picker-title">Color del texto</div>
-          <div className="small">Se aplica al nombre y al parentesco de este crédito.</div>
+          <div className="small">Se aplica a todos los créditos del proyecto.</div>
         </div>
         <button
           type="button"
