@@ -12,6 +12,7 @@ import {
 } from '../src/lib/validation-ai';
 import { planOutputs } from '../src/lib/outputs';
 import { agruparCreditos } from '../src/lib/grouping';
+import { createProjectStore, migrateLegacyJson } from './projects-db';
 
 const app = express();
 const PORT = 3001;
@@ -24,6 +25,49 @@ app.use(express.json({ limit: '10mb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, server: 'credits-studio-render', port: PORT, renderLock });
+});
+
+// Proyectos: SQLite local en events/credits-studio.db (ignorado por git).
+// Es la única persistencia de "Mis proyectos"; los JSON de events/ se importan
+// una sola vez para no perder proyectos antiguos.
+const EVENTS_DIR = path.resolve(process.cwd(), 'events');
+const projects = createProjectStore(path.join(EVENTS_DIR, 'credits-studio.db'));
+const migrated = migrateLegacyJson(projects, EVENTS_DIR);
+if (migrated > 0) {
+  console.log(`[projects] Importados ${migrated} proyecto(s) JSON antiguos`);
+}
+
+app.get('/api/projects', (_req, res) => {
+  res.json(projects.list());
+});
+
+app.get('/api/projects/:id', (req, res) => {
+  const event = projects.get(req.params.id);
+  if (!event) return res.status(404).json({ error: 'Proyecto no encontrado' });
+  res.json({ event });
+});
+
+app.put('/api/projects/:id', (req, res) => {
+  try {
+    const { event } = req.body as { event?: unknown };
+    if (!event || typeof event !== 'object') {
+      return res.status(400).json({ error: 'event es obligatorio' });
+    }
+    const verified = loadEventFromText(JSON.stringify(event));
+    if (!verified || verified.id !== req.params.id || !Array.isArray(verified.credits)) {
+      return res.status(400).json({ error: 'Proyecto inválido' });
+    }
+    const saved = projects.save(verified);
+    res.json({ event: saved });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+app.delete('/api/projects/:id', (req, res) => {
+  const removed = projects.remove(req.params.id);
+  if (!removed) return res.status(404).json({ error: 'Proyecto no encontrado' });
+  res.json({ ok: true });
 });
 
 // AI parse batch: todos los proveedores (incluido Ollama) reciben el párrafo

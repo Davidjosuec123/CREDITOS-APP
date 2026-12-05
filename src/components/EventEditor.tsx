@@ -1,13 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Event, Credit, EventType } from '../data/schema';
-import { newCredit, newEvent, eventSlug } from '../data/schema';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Event, Credit } from '../data/schema';
+import { newCredit, eventSlug } from '../data/schema';
 import { defaultTemplateForEventType } from '../templates/registry';
-import { saveEvent, loadEventFromText } from '../data/storage';
+import { saveEvent } from '../data/storage';
 import { DEFAULT_TEXT_COLOR, TEMPLATE_DEFAULT_TEXT_COLOR } from '../data/colors';
-import { CreditEditor, CreditForm } from './CreditForm';
+import { CreditFields, CreditOutput, ParagraphImporter } from './CreditForm';
 import { ColorPicker } from './ColorPicker';
 import { ReviewScreen, type ReviewItem } from './ReviewScreen';
 import { ValidationPanel } from './ValidationPanel';
+import { AppHeader, ServerChip } from './AppHeader';
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  Film,
+  Plus,
+  Save,
+  Trash,
+} from './Icon';
 import type { ParsedCredit, AIProvider, AIProviderConfig } from '../lib/ai';
 import { PROVIDER_LABELS, PROVIDER_REQUIRES_KEY } from '../lib/ai';
 import { parseParagraph, type Warning } from '../lib/parser';
@@ -22,9 +33,17 @@ import {
   type ValidationAIProposal,
   type ValidationAISuggestion,
 } from '../lib/validation-ai';
+import { RENDER_SERVER, checkServer, saveProject } from '../lib/projects';
 
-const RENDER_SERVER = 'http://localhost:3001';
 const AI_STORAGE_KEY = 'credits-studio-ai-config';
+const AUTOSAVE_DELAY = 1200;
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'offline';
+
+function serializeEvent(event: Event): string {
+  // updatedAt cambia en cada edición; no debe forzar un guardado por sí solo.
+  return JSON.stringify({ ...event, updatedAt: '' });
+}
 
 function aplicarFix(credits: Credit[], fix: ValidationFix): Credit[] {
   if (fix.kind === 'patches') {
@@ -67,11 +86,13 @@ function loadAIConfig(): { provider: AIProvider; apiKey: string } | null {
   }
 }
 
-export function EventEditor() {
-  const [events, setEvents] = useState<Event[]>([]);
-  const [current, setCurrent] = useState<Event | null>(null);
-  const [view, setView] = useState<'list' | 'editor'>('list');
-  const [saving, setSaving] = useState(false);
+interface EventEditorProps {
+  event: Event;
+  onExit: () => void;
+}
+
+export function EventEditor({ event, onExit }: EventEditorProps) {
+  const [current, setCurrent] = useState<Event>(event);
   const [rendering, setRendering] = useState(false);
   const [processingAI, setProcessingAI] = useState(false);
   const [aiProvider, setAiProvider] = useState<AIProvider>('ollama');
@@ -87,6 +108,11 @@ export function EventEditor() {
   const [fontsReady, setFontsReady] = useState<boolean>(
     () => typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded',
   );
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(event.updatedAt);
+  const lastSavedRef = useRef(serializeEvent(event));
+  const saveSeq = useRef(0);
 
   const validation = useMemo(
     () =>
@@ -99,96 +125,108 @@ export function EventEditor() {
     [current, fontsReady],
   );
 
-  const createEvent = useCallback((type: EventType) => {
-    const ev = newEvent({ type, name: `Nuevo ${type === 'xv' ? 'XV' : 'Boda'} Evento` });
-    setCurrent(ev);
-    setView('editor');
-  }, []);
-
-  const openEvent = useCallback((ev: Event) => {
-    setCurrent(ev);
-    setView('editor');
-  }, []);
-
-  const deleteEvent = useCallback((id: string) => {
-    setEvents(events.filter((e) => e.id !== id));
-    if (current?.id === id) { setCurrent(null); setView('list'); }
-  }, [events, current]);
-
-  const saveCurrent = useCallback(async () => {
+  const performSave = useCallback(async () => {
     if (!current) return;
-    setSaving(true);
+    const sequence = ++saveSeq.current;
+    setSaveState('saving');
+    setSaveError(null);
     try {
       const updated = { ...current, updatedAt: new Date().toISOString() };
-      await saveEvent(updated);
-      setEvents((prev) => {
-        const idx = prev.findIndex((e) => e.id === updated.id);
-        if (idx >= 0) { const n = [...prev]; n[idx] = updated; return n; }
-        return [...prev, updated];
-      });
-      setCurrent(updated);
-    } finally {
-      setSaving(false);
+      const saved = await saveProject(updated);
+      if (sequence === saveSeq.current) {
+        lastSavedRef.current = serializeEvent(saved);
+        setLastSavedAt(saved.updatedAt);
+        setSaveState('saved');
+      }
+    } catch (err) {
+      if (sequence === saveSeq.current) {
+        setSaveError(err instanceof Error ? err.message : 'No se pudo guardar el proyecto');
+        setSaveState('error');
+      }
     }
   }, [current]);
 
+  const saveCurrent = useCallback(async () => {
+    await performSave();
+  }, [performSave]);
+
   const updateEvent = useCallback((upd: Partial<Event>) => {
-    setCurrent(current ? { ...current, ...upd } : null);
-  }, [current]);
+    setCurrent((prev) => (prev ? { ...prev, ...upd } : prev));
+  }, []);
 
   const addCredit = useCallback(() => {
-    if (!current) return;
-    const credit = newCredit({ template: defaultTemplateForEventType(current.type) });
-    const credits = [...current.credits, credit];
-    setCurrent({ ...current, credits, updatedAt: new Date().toISOString() });
-  }, [current]);
+    setCurrent((prev) => {
+      if (!prev) return prev;
+      const credit = newCredit({ template: defaultTemplateForEventType(prev.type), order: prev.credits.length });
+      return {
+        ...prev,
+        credits: [...prev.credits, credit],
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }, []);
 
   const updateCredit = useCallback((id: string, upd: Partial<Credit>) => {
-    if (!current) return;
-    setCurrent({
-      ...current,
-      credits: current.credits.map((c) => (c.id === id ? { ...c, ...upd } : c)),
-      updatedAt: new Date().toISOString(),
+    setCurrent((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        credits: prev.credits.map((credit) => (credit.id === id ? { ...credit, ...upd } : credit)),
+        updatedAt: new Date().toISOString(),
+      };
     });
-  }, [current]);
+  }, []);
 
   const removeCredit = useCallback((id: string) => {
-    if (!current) return;
-    setCurrent({
-      ...current,
-      credits: current.credits.filter((c) => c.id !== id),
-      updatedAt: new Date().toISOString(),
+    setCurrent((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        credits: prev.credits.filter((credit) => credit.id !== id),
+        updatedAt: new Date().toISOString(),
+      };
     });
-  }, [current]);
+  }, []);
 
   const duplicateCredit = useCallback((id: string) => {
-    if (!current) return;
-    const src = current.credits.find((c) => c.id === id);
-    if (!src) return;
-    const copy = newCredit({ ...src, name: `${src.name} (copia)`, order: current.credits.length });
-    setCurrent({
-      ...current,
-      credits: [...current.credits, copy],
-      updatedAt: new Date().toISOString(),
+    setCurrent((prev) => {
+      if (!prev) return prev;
+      const source = prev.credits.find((credit) => credit.id === id);
+      if (!source) return prev;
+      const copy = newCredit({
+        ...source,
+        name: `${source.name} (copia)`,
+        order: prev.credits.length,
+      });
+      return {
+        ...prev,
+        credits: [...prev.credits, copy],
+        updatedAt: new Date().toISOString(),
+      };
     });
-  }, [current]);
+  }, []);
 
   const moveCredit = useCallback((id: string, dir: 'up' | 'down') => {
-    if (!current) return;
-    const credits = [...current.credits];
-    const idx = credits.findIndex((c) => c.id === id);
-    if (idx < 0) return;
-    const target = dir === 'up' ? idx - 1 : idx + 1;
-    if (target < 0 || target >= credits.length) return;
-    [credits[idx], credits[target]] = [credits[target], credits[idx]];
-    credits.forEach((c, i) => { c.order = i; });
-    setCurrent({ ...current, credits, updatedAt: new Date().toISOString() });
-  }, [current]);
+    setCurrent((prev) => {
+      if (!prev) return prev;
+      const credits = [...prev.credits];
+      const index = credits.findIndex((credit) => credit.id === id);
+      if (index < 0) return prev;
+      const target = dir === 'up' ? index - 1 : index + 1;
+      if (target < 0 || target >= credits.length) return prev;
+      [credits[index], credits[target]] = [credits[target], credits[index]];
+      return {
+        ...prev,
+        credits: credits.map((credit, order) => ({ ...credit, order })),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }, []);
 
   const handleRetryWithAI = useCallback(async (text: string) => {
     if (!current) return;
     if (PROVIDER_REQUIRES_KEY[aiProvider] && !aiApiKey.trim()) {
-      alert(`El proveedor ${PROVIDER_LABELS[aiProvider]} requiere una API key. Ingrésala abajo.`);
+      alert(`El proveedor ${PROVIDER_LABELS[aiProvider]} requiere una API key. Ingrésala en el importador.`);
       return;
     }
     setProcessingAI(true);
@@ -258,27 +296,29 @@ export function EventEditor() {
   }, [current, handleRetryWithAI]);
 
   const handleReviewAccept = useCallback((accepted: ReviewItem[]) => {
-    if (!current) return;
-    const now = new Date().toISOString();
-    const newCredits = accepted.map((p, i) =>
-      newCredit({
-        name: p.name,
-        relationship: p.relationship,
-        role: p.role,
-        gender: p.gender,
-        hasSurname: p.hasSurname,
-        template: p.template,
-        duration: Math.max(4, Math.min(8, p.duration || 5)),
-        order: current.credits.length + i,
-      })
-    );
-    setCurrent({
-      ...current,
-      credits: [...current.credits, ...newCredits],
-      updatedAt: now,
+    setCurrent((prev) => {
+      if (!prev) return prev;
+      const now = new Date().toISOString();
+      const newCredits = accepted.map((p, i) =>
+        newCredit({
+          name: p.name,
+          relationship: p.relationship,
+          role: p.role,
+          gender: p.gender,
+          hasSurname: p.hasSurname,
+          template: p.template,
+          duration: Math.max(4, Math.min(8, p.duration || 5)),
+          order: prev.credits.length + i,
+        })
+      );
+      return {
+        ...prev,
+        credits: [...prev.credits, ...newCredits],
+        updatedAt: now,
+      };
     });
     setReview(null);
-  }, [current]);
+  }, []);
 
   const handleApplyFix = useCallback((issue: ValidationIssue) => {
     if (!issue.fix) return;
@@ -386,40 +426,25 @@ export function EventEditor() {
     }
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const ev = loadEventFromText(text);
-      if (!ev) throw new Error('No es un proyecto válido de Credits Studio');
-      setCurrent(ev);
-      setEvents((prev) => (prev.find((p) => p.id === ev.id) ? prev : [...prev, ev]));
-      setView('editor');
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Error al cargar el proyecto');
-    } finally {
-      e.target.value = '';
-    }
-  };
+  const handleDownloadJson = useCallback(async () => {
+    if (!current) return;
+    await saveEvent(current);
+  }, [current]);
 
-  const checkServer = useCallback(async () => {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 3000);
-      const res = await fetch(`${RENDER_SERVER}/api/health`, { signal: controller.signal });
-      clearTimeout(timeout);
-      setServerOnline(res.ok);
-    } catch {
-      setServerOnline(false);
-    }
+  const handleExit = useCallback(async () => {
+    if (serverOnline) await performSave();
+    onExit();
+  }, [performSave, serverOnline, onExit]);
+
+  const checkServerStatus = useCallback(async () => {
+    setServerOnline(await checkServer());
   }, []);
 
   useEffect(() => {
-    checkServer();
-    const interval = setInterval(checkServer, 10000);
+    void checkServerStatus();
+    const interval = setInterval(() => void checkServerStatus(), 10000);
     return () => clearInterval(interval);
-  }, [checkServer]);
+  }, [checkServerStatus]);
 
   // Cargar configuración de IA guardada en localStorage al montar
   useEffect(() => {
@@ -456,10 +481,24 @@ export function EventEditor() {
     setAiErrors({});
     setAiLoadingIssueId(null);
     setExportConfirm(null);
-  }, [current?.id]);
+  }, [current.id]);
+
+  // Autoguardado: un solo guardado tras una pausa de edición.
+  useEffect(() => {
+    if (serverOnline === false) {
+      setSaveState('offline');
+      return;
+    }
+    if (serverOnline !== true) return;
+    if (serializeEvent(current) === lastSavedRef.current) {
+      setSaveState((prev) => (prev === 'offline' ? 'idle' : prev));
+      return;
+    }
+    const timer = setTimeout(() => void performSave(), AUTOSAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [current, serverOnline, performSave]);
 
   const handleExport = async (force = false) => {
-    if (!current) return;
     const critical = validation.issues.filter(
       (issue) => !ignoredIssues.has(issue.id) && issue.severity === 'error',
     );
@@ -523,157 +562,37 @@ export function EventEditor() {
     }
   };
 
-  if (view === 'list') {
-    return (
-      <div className="app">
-        <div className="header">
-          <h1>Credits Studio</h1>
-          <span className="small">Generador local de créditos animados · XV & Boda</span>
-        </div>
-        <div className="nav">
-          <a href="#" className="active" onClick={(e) => { e.preventDefault(); }}>Proyectos</a>
-        </div>
-        <div className="card">
-          <h2>Proyectos</h2>
-          <div className="row">
-            <button className="primary" onClick={() => createEvent('xv')}>Nuevo evento XV</button>
-            <button className="primary" onClick={() => createEvent('wedding')}>Nuevo evento Boda</button>
-          </div>
-          <div className="row">
-            <label style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-              Abrir proyecto JSON
-              <input type="file" accept=".json" onChange={handleFileChange} style={{ display: 'none' }} />
-            </label>
-          </div>
-          {events.length === 0 ? (
-            <div className="empty">Aún no hay proyectos. Crea un evento XV o Boda para empezar.</div>
-          ) : (
-            <table className="table">
-              <thead><tr><th>Nombre</th><th>Tipo</th><th>Créditos</th><th>Actualizado</th><th></th></tr></thead>
-              <tbody>
-                {events.map((ev) => (
-                  <tr key={ev.id}>
-                    <td>{ev.name}</td>
-                    <td>{ev.type === 'xv' ? 'XV' : 'Boda'}</td>
-                    <td>{ev.credits.length}</td>
-                    <td className="small">{new Date(ev.updatedAt).toLocaleString()}</td>
-                    <td>
-                      <button onClick={() => openEvent(ev)}>Abrir</button>
-                      <button className="danger" onClick={() => deleteEvent(ev.id)}>Eliminar</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (!current) return <div className="app">No hay evento seleccionado.</div>;
-
   const projectDefaultTextColor =
     TEMPLATE_DEFAULT_TEXT_COLOR[defaultTemplateForEventType(current.type)] ?? DEFAULT_TEXT_COLOR;
   const canUseAI =
     serverOnline === true &&
     (!PROVIDER_REQUIRES_KEY[aiProvider] || aiApiKey.trim().length > 0);
+  const totalDuration = current.credits.reduce((sum, credit) => sum + credit.duration, 0);
+  const saveLabel =
+    saveState === 'saving' ? 'Guardando…'
+      : saveState === 'saved' ? 'Guardado'
+        : saveState === 'error' ? 'Sin guardar'
+          : saveState === 'offline' ? 'Servidor apagado'
+            : 'Sin cambios';
+  const lastSavedLabel = lastSavedAt
+    ? new Date(lastSavedAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+    : '—';
 
   return (
-    <div className="app">
-      <div className="header">
-        <button onClick={() => setView('list')} style={{ background: 'none', border: 'none', color: 'var(--accent)', font: 'inherit', cursor: 'pointer', padding: 0 }}>← Volver a proyectos</button>
-        <h1 style={{ margin: 0, fontSize: 20, flex: 1 }}>{current.name}</h1>
-        <div className="row" style={{ gap: 8 }}>
-          <select
-            value={current.type}
-            onChange={(e) => updateEvent({ type: e.target.value as EventType })}
-          >
-            <option value="xv">Quinceañera (XV)</option>
-            <option value="wedding">Boda</option>
-          </select>
-          <button className="primary" onClick={saveCurrent} disabled={saving}>
-            {saving ? 'Guardando…' : 'Guardar proyecto'}
-          </button>
-          <span className="small">
-            {serverOnline === null ? 'Verificando servidor…' : serverOnline ? '● Servidor de render en línea' : '● Servidor de render desconectado'}
-          </span>
-        </div>
-      </div>
+    <div className="app-shell editor-shell">
+      <AppHeader section="Editor" onHome={() => void handleExit()}>
+        <ServerChip online={serverOnline} />
+        <span className={`save-chip is-${saveState}`}>{saveLabel}</span>
+        <button type="button" className="ghost" onClick={() => void saveCurrent()} disabled={saveState === 'saving'}>
+          <Save size={16} />
+          Guardar
+        </button>
+      </AppHeader>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <label>Nombre del evento</label>
-        <input
-          value={current.name}
-          onChange={(e) => updateEvent({ name: e.target.value })}
-        />
-      </div>
-
-      <div className="card">
-        <h2>Color del texto del proyecto</h2>
-        <div className="small" style={{ marginBottom: 4 }}>
-          Este color se aplica a todos los créditos del proyecto.
-        </div>
-        <ColorPicker
-          value={current.textColor}
-          defaultColor={projectDefaultTextColor}
-          onChange={(textColor) => updateEvent({ textColor })}
-        />
-      </div>
-
-      <div id="validacion-proyecto">
-        <ValidationPanel
-          result={validation}
-          credits={current.credits}
-          ignored={ignoredIssues}
-          aiSuggestions={aiSuggestions}
-          aiErrors={aiErrors}
-          aiLoadingId={aiLoadingIssueId}
-          canUseAI={canUseAI}
-          onApplyFix={handleApplyFix}
-          onIgnore={handleIgnoreIssue}
-          onRestoreIgnored={handleRestoreIgnored}
-          onAskAI={handleAskAI}
-          onApplyAI={handleApplyAI}
-          onEditCredit={handleEditCredit}
-        />
-      </div>
-
-      <div className="card">
-        <h2>Créditos ({current.credits.length})</h2>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <button className="primary" onClick={addCredit}>+ Agregar crédito</button>
-          <button
-            className="primary"
-            onClick={() => handleExport()}
-            disabled={rendering || !serverOnline || current.credits.length === 0}
-            style={{ marginLeft: 'auto' }}
-          >
-            {rendering ? 'Exportando…' : 'Exportar todos los créditos (video)'}
-          </button>
-        </div>
-
-        {serverOnline === false && (
-          <div className="result fail" style={{ marginTop: 10 }}>
-            ⚠ Servidor de render no disponible. Ejecuta <code>npm run render-server</code> en otra terminal.
-          </div>
-        )}
-
-        {current.credits.length === 0 && <div className="empty" style={{ padding: 20 }}>Sin créditos aún. Agrega uno para empezar.</div>}
-        {current.credits.map((credit, i) => (
-          <div key={credit.id} id={`credit-${credit.id}`} className="card" style={{ marginBottom: 10, padding: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span className="badge">Crédito #{i + 1}</span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button onClick={() => duplicateCredit(credit.id)}>Duplicar</button>
-                <button className="danger" onClick={() => removeCredit(credit.id)}>Eliminar</button>
-              </div>
-            </div>
-            <CreditEditor
-              credit={credit}
-              eventType={current.type}
-              projectTextColor={current.textColor}
-              onChange={(c) => updateCredit(credit.id, c)}
+      <main className="page editor-page">
+        <div className="editor-grid">
+          <div className="editor-main">
+            <ParagraphImporter
               onProcessParagraph={handleAiParseBatch}
               aiLoading={processingAI}
               aiProvider={aiProvider}
@@ -683,90 +602,318 @@ export function EventEditor() {
               providerLabels={PROVIDER_LABELS}
               providerRequiresKey={PROVIDER_REQUIRES_KEY}
             />
-            <CreditForm
-              key={credit.id}
-              credit={credit}
-              index={i}
-              total={current.credits.length}
-              onRemove={() => removeCredit(credit.id)}
-              onDuplicate={() => duplicateCredit(credit.id)}
-              onMove={(dir) => moveCredit(credit.id, dir)}
-              onOpenInFinder={handleOpenInFinder}
-            />
+
+            <section className="panel credits-panel" aria-label="Créditos del proyecto">
+              <div className="panel-head">
+                <div>
+                  <span className="eyebrow">Contenido</span>
+                  <h2>
+                    Créditos
+                    <span className="count">{current.credits.length}</span>
+                  </h2>
+                </div>
+                <button type="button" className="primary" onClick={addCredit}>
+                  <Plus size={16} />
+                  Agregar crédito
+                </button>
+              </div>
+
+              {current.credits.length === 0 ? (
+                <div className="empty-projects compact">
+                  <h3>Sin créditos todavía</h3>
+                  <p className="muted">
+                    Pega un párrafo arriba para importarlos o agrega un crédito manualmente.
+                  </p>
+                  <button type="button" className="primary" onClick={addCredit}>
+                    <Plus size={16} />
+                    Agregar el primero
+                  </button>
+                </div>
+              ) : (
+                <div className="credit-list">
+                  {current.credits.map((credit, index) => (
+                    <article key={credit.id} id={`credit-${credit.id}`} className="credit-card">
+                      <header className="credit-card-head">
+                        <div className="credit-card-title">
+                          <span className="credit-index">{String(index + 1).padStart(2, '0')}</span>
+                          <div className="credit-card-copy">
+                            <strong>{credit.name || 'Sin nombre'}</strong>
+                            <span className="muted">
+                              {credit.relationship || 'Sin categoría'} · {credit.duration}s
+                            </span>
+                          </div>
+                        </div>
+                        <div className="credit-card-actions">
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => moveCredit(credit.id, 'up')}
+                            disabled={index === 0}
+                            title="Subir"
+                            aria-label={`Subir crédito ${index + 1}`}
+                          >
+                            <ChevronUp size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => moveCredit(credit.id, 'down')}
+                            disabled={index === current.credits.length - 1}
+                            title="Bajar"
+                            aria-label={`Bajar crédito ${index + 1}`}
+                          >
+                            <ChevronDown size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => duplicateCredit(credit.id)}
+                            title="Duplicar"
+                            aria-label={`Duplicar crédito ${index + 1}`}
+                          >
+                            <Copy size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button danger"
+                            onClick={() => removeCredit(credit.id)}
+                            title="Eliminar"
+                            aria-label={`Eliminar crédito ${index + 1}`}
+                          >
+                            <Trash size={16} />
+                          </button>
+                        </div>
+                      </header>
+
+                      <CreditFields
+                        credit={credit}
+                        eventType={current.type}
+                        projectTextColor={current.textColor}
+                        onChange={(updated) => updateCredit(credit.id, updated)}
+                      />
+                      <CreditOutput credit={credit} onOpenInFinder={handleOpenInFinder} />
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <div id="validacion-proyecto">
+              <ValidationPanel
+                result={validation}
+                credits={current.credits}
+                ignored={ignoredIssues}
+                aiSuggestions={aiSuggestions}
+                aiErrors={aiErrors}
+                aiLoadingId={aiLoadingIssueId}
+                canUseAI={canUseAI}
+                onApplyFix={handleApplyFix}
+                onIgnore={handleIgnoreIssue}
+                onRestoreIgnored={handleRestoreIgnored}
+                onAskAI={handleAskAI}
+                onApplyAI={handleApplyAI}
+                onEditCredit={handleEditCredit}
+              />
+            </div>
+
+            {renderProgress.total > 0 && (
+              <div className="panel progress-card">
+                <div className="progress-head">
+                  <h3>Exportando videos</h3>
+                  <span className="muted">
+                    {renderProgress.done} de {renderProgress.total}
+                  </span>
+                </div>
+                <div className="progress-bar">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${Math.round((renderProgress.done / renderProgress.total) * 100)}%` }}
+                  />
+                </div>
+                <div className="render-path">
+                  Carpeta de salida: <code>output/{eventSlug(current.name)}/</code>
+                </div>
+                <div className="render-log">
+                  {renderProgress.results.map((result, index) => (
+                    <div key={index} className={`render-row ${result.ok ? 'is-ok' : 'is-fail'}`}>
+                      <span>{result.ok ? '✓' : '✗'}</span>
+                      <span>{result.name}</span>
+                      <span className="muted">
+                        {result.outputPath?.split('/').pop()}
+                        {result.error ? ` · ${result.error}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        ))}
-      </div>
 
-      {review && (
-        <ReviewScreen
-          items={review.items}
-          warnings={review.warnings}
-          unparsed={review.unparsed}
-          onAccept={handleReviewAccept}
-          onCancel={() => setReview(null)}
-          onRetryWithAI={handleRetryWithAI}
-          aiLoading={processingAI}
-        />
-      )}
+          <aside className="editor-aside">
+            <section className="panel project-panel">
+              <div className="panel-head">
+                <span className="eyebrow">Proyecto</span>
+                <h2>Datos y guardado</h2>
+              </div>
 
-      {exportConfirm && (
-        <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Errores críticos antes de exportar">
-          <div className="sheet">
-            <h2 style={{ marginTop: 0 }}>Hay errores críticos sin resolver</h2>
-            <p className="small">
-              Estos errores pueden afectar la integridad del proyecto. Las advertencias no bloquean
-              la exportación, pero conviene revisar esto antes de continuar.
-            </p>
-            <ul className="validation-targets" style={{ marginBottom: 16 }}>
-              {exportConfirm.map((issue) => (
-                <li key={issue.id}><strong>{issue.title}:</strong> {issue.message}</li>
-              ))}
-            </ul>
-            <div className="row" style={{ justifyContent: 'flex-end' }}>
-              <button onClick={() => setExportConfirm(null)}>Cancelar</button>
+              <div className="field">
+                <label htmlFor="event-name">Nombre del proyecto</label>
+                <input
+                  id="event-name"
+                  value={current.name}
+                  onChange={(event) => updateEvent({ name: event.target.value })}
+                />
+              </div>
+
+              <div className="field">
+                <span className="field-label">Tipo de evento</span>
+                <div className="segmented" role="group" aria-label="Tipo de evento">
+                  <button
+                    type="button"
+                    className={current.type === 'xv' ? 'active' : ''}
+                    onClick={() => updateEvent({ type: 'xv' })}
+                  >
+                    XV años
+                  </button>
+                  <button
+                    type="button"
+                    className={current.type === 'wedding' ? 'active' : ''}
+                    onClick={() => updateEvent({ type: 'wedding' })}
+                  >
+                    Boda
+                  </button>
+                </div>
+              </div>
+
+              <div className="save-meta">
+                <span>Último guardado</span>
+                <strong>{lastSavedLabel}</strong>
+              </div>
+
+              {saveError && <div className="notice is-error">{saveError}</div>}
+
+              <div className="aside-actions">
+                <button type="button" className="ghost" onClick={() => void saveCurrent()} disabled={saveState === 'saving'}>
+                  <Save size={15} />
+                  Guardar ahora
+                </button>
+                <button type="button" className="ghost" onClick={() => void handleDownloadJson()}>
+                  <Download size={15} />
+                  Copia JSON
+                </button>
+              </div>
+            </section>
+
+            <section className="panel style-panel">
+              <div className="panel-head">
+                <span className="eyebrow">Estilo del proyecto</span>
+                <h2>Color del texto</h2>
+              </div>
+              <p className="muted">
+                Este color se aplica a todos los créditos del proyecto.
+              </p>
+              <ColorPicker
+                value={current.textColor}
+                defaultColor={projectDefaultTextColor}
+                onChange={(textColor) => updateEvent({ textColor })}
+              />
+            </section>
+
+            <section className="panel export-panel">
+              <div className="panel-head">
+                <span className="eyebrow">Salida</span>
+                <h2>Exportar</h2>
+              </div>
+
+              <dl className="export-stats">
+                <div>
+                  <dt>Créditos</dt>
+                  <dd>{current.credits.length}</dd>
+                </div>
+                <div>
+                  <dt>Duración</dt>
+                  <dd>{totalDuration}s</dd>
+                </div>
+                <div>
+                  <dt>Formato</dt>
+                  <dd>ProRes 4444</dd>
+                </div>
+              </dl>
+
               <button
-                onClick={() => {
-                  setExportConfirm(null);
-                  document.getElementById('validacion-proyecto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
+                type="button"
+                className="primary export-button"
+                onClick={() => void handleExport()}
+                disabled={rendering || !serverOnline || current.credits.length === 0}
               >
-                Revisar validación
+                <Film size={16} />
+                {rendering ? 'Exportando…' : 'Exportar todos los créditos'}
               </button>
-              <button
-                className="primary"
-                onClick={() => {
-                  setExportConfirm(null);
-                  void handleExport(true);
-                }}
-              >
-                Exportar de todos modos
-              </button>
+
+              {serverOnline === false && (
+                <div className="notice is-warning">
+                  Servidor de render no disponible. Ejecuta <code>npm run render-server</code> en otra terminal.
+                </div>
+              )}
+              <p className="hint">
+                Los errores críticos piden confirmación antes de exportar. Las advertencias no bloquean.
+              </p>
+            </section>
+          </aside>
+        </div>
+
+        {review && (
+          <ReviewScreen
+            items={review.items}
+            warnings={review.warnings}
+            unparsed={review.unparsed}
+            onAccept={handleReviewAccept}
+            onCancel={() => setReview(null)}
+            onRetryWithAI={handleRetryWithAI}
+            aiLoading={processingAI}
+          />
+        )}
+
+        {exportConfirm && (
+          <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Errores críticos antes de exportar">
+            <div className="sheet">
+              <span className="eyebrow">Antes de exportar</span>
+              <h2>Hay errores críticos sin resolver</h2>
+              <p className="muted">
+                Estos errores pueden afectar la integridad del proyecto. Las advertencias no bloquean
+                la exportación, pero conviene revisar esto antes de continuar.
+              </p>
+              <ul className="validation-targets">
+                {exportConfirm.map((issue) => (
+                  <li key={issue.id}><strong>{issue.title}:</strong> {issue.message}</li>
+                ))}
+              </ul>
+              <div className="modal-actions">
+                <button type="button" onClick={() => setExportConfirm(null)}>Cancelar</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportConfirm(null);
+                    document.getElementById('validacion-proyecto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                >
+                  Revisar validación
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    setExportConfirm(null);
+                    void handleExport(true);
+                  }}
+                >
+                  Exportar de todos modos
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {renderProgress.total > 0 && (
-        <div className="progress-card">
-          <h3 style={{ margin: 0, marginBottom: 10, fontSize: 16 }}>Exportando videos</h3>
-          <div className="progress-text">
-            {renderProgress.done} de {renderProgress.total} completados
-          </div>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: `${Math.round((renderProgress.done / renderProgress.total) * 100)}%` }} />
-          </div>
-          <div style={{ marginTop: 10, fontSize: 12, color: '#8a8a8a' }}>
-            Carpeta de salida: <code>output/{eventSlug(current.name)}/</code>
-          </div>
-          <div style={{ marginTop: 8, maxHeight: 200, overflowY: 'auto', fontSize: 12, fontFamily: 'monospace', background: '#0a0a0a', padding: 8, borderRadius: 6, border: '1px solid #2a2a2a' }}>
-            {renderProgress.results.map((r, i) => (
-              <div key={i} style={{ marginBottom: 6, padding: 4, background: r.ok ? '#0f2a13' : '#2a0f0f', borderRadius: 4, border: `1px solid ${r.ok ? '#2d5a3a' : '#5a2d2d'}` }}>
-                {r.ok ? '✓' : '✗'} {r.name} → {r.outputPath?.split('/').pop()}{r.error ? ` | ${r.error}` : ''}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 }

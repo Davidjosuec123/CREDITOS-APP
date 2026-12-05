@@ -339,6 +339,20 @@ Estilo: todos los componentes nuevos usan SOLO las clases de `docs/skills/estilo
 - Verificación manual (usuario): abrir un proyecto real, revisar el panel, aplicar/ignorar avisos, pedir una sugerencia de IA y exportar con un error crítico para ver la confirmación.
 
 ---------------------------------------------------------------
+## FASE 9 — Rediseño visual cinematográfico
+---------------------------------------------------------------
+
+### [x] T38 — Identidad oscura, cuatro pantallas y persistencia SQLite
+- Archivos: `src/index.css`, `src/App.tsx`, `src/components/Intro.tsx`, `src/components/Dashboard.tsx`, `src/components/ProjectSetup.tsx`, `src/components/AppHeader.tsx`, `src/components/Icon.tsx`, `src/components/ConfirmDialog.tsx`, `src/components/EventEditor.tsx`, `src/components/CreditForm.tsx`, `src/components/ReviewScreen.tsx`, `src/lib/projects.ts`, `src/lib/__tests__/projects.test.ts`, `scripts/projects-db.ts`, `scripts/render-server.ts`.
+- Cambio:
+  1. Sistema visual oscuro con naranja terracota (`#FF6D29`) y tierras (`#453027`) sobre `#161316`; todo el color sale de variables CSS, sin colores literales en componentes. Tipografía del sistema (SF Pro) como alternativa cercana a Neue Montreal, sin dependencias nuevas.
+  2. Pantalla 1: intro cinematográfica "CREDITOS" con blobs cálidos animados y transición automática (o con tecla/Saltar). Pantalla 2: dashboard con Nueva Boda, Nuevos XV Años y Mis Proyectos. Pantalla 3: configuración del proyecto según tipo de evento. Pantalla 4: editor en dos columnas con panel lateral "Estilo del proyecto", tarjetas, inputs y botones redondeados, iconos de línea.
+  3. Se conserva toda la lógica: parser local → IA, revisión, validación, ColorPicker, plantillas, Auto-Fit, Fade On y exportación MOV. El importador de párrafo ahora es único (ya no se duplica por crédito).
+  4. Persistencia local en SQLite (`node:sqlite`) en `events/credits-studio.db` (ignorado por Git), con endpoints `GET/PUT/DELETE /api/projects` y migración única de los JSON de `events/`. Autoguardado con debounce y botón manual; "Copia JSON" se mantiene.
+- Listo cuando: lint, test y build pasan; un proyecto nuevo se guarda al crearlo; un JSON importado aparece en Mis Proyectos; la base se crea sola y migra los proyectos existentes sin borrar los JSON.
+- Verificación manual (usuario): reiniciar `npm start`, ver la intro, crear una boda y unos XV, abrir Mis Proyectos, editar y recargar para comprobar el autoguardado, exportar un crédito.
+
+---------------------------------------------------------------
 ## OPCIONAL (no empezar sin que el usuario lo pida)
 ---------------------------------------------------------------
 

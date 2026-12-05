@@ -1,232 +1,247 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Credit, TemplateId } from '../data/schema';
 import { TEMPLATES_BY_EVENT, TEMPLATE_LABELS } from '../data/schema';
 import type { AIProvider } from '../lib/ai';
 import { CreditPreview } from './CreditPreview';
+import { Copy, ExternalLink, Sparkles } from './Icon';
 
-interface CreditFormProps {
-  credit: Credit;
-  index: number;
-  total: number;
-  onRemove: () => void;
-  onDuplicate: () => void;
-  onMove: (dir: 'up' | 'down') => void;
-  onOpenInFinder: (path: string) => void;
-}
-
-export function CreditForm({
-  credit,
-  index,
-  total,
-  onRemove,
-  onDuplicate,
-  onMove,
-  onOpenInFinder,
-}: CreditFormProps) {
-  const [copied, setCopied] = useState(false);
-
-  const handleOpenInFinder = () => {
-    onOpenInFinder(credit.outputPath ?? '');
-  };
-
-  const handleCopyPath = async () => {
-    const path = credit.outputPath ?? '';
-    if (!path) return;
-    try {
-      await navigator.clipboard.writeText(path);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // ignore
-    }
-  };
-
-  return (
-    <div className="credit">
-      <div className="handle">≡</div>
-      <div className="credit-body">
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <span className="credit-name">{credit.name || '(sin nombre)'}</span>
-          <span className="badge">#{index + 1} de {total}</span>
-          <span className="badge">{credit.duration}s</span>
-        </div>
-        {credit.relationship && <div className="credit-meta">{credit.relationship}</div>}
-        <div className="credit-meta" style={{ marginTop: 6 }}>
-          Plantilla: {TEMPLATE_LABELS[credit.template]}
-        </div>
-        {credit.outputPath && (
-          <div className="credit-output" style={{ marginTop: 8, padding: 8, background: '#0f0f0f0f', borderRadius: 6, fontSize: 11, color: '#888', wordBreak: 'break-all' }}>
-            <span style={{ fontWeight: 600, color: '#4ade80' }}>ARCHIVO:</span>{' '}
-            {credit.outputPath.split('/').pop()}
-          </div>
-        )}
-      </div>
-      <div className="actions">
-        <button onClick={() => onMove('up')} disabled={index === 0} title="Subir">↑</button>
-        <button onClick={() => onMove('down')} disabled={index === total - 1} title="Bajar">↓</button>
-        <button type="button" onClick={onDuplicate} title="Duplicar">Copiar</button>
-        {credit.outputPath ? (
-          <>
-            <button type="button" onClick={handleCopyPath} title="Copiar ruta">
-              {copied ? '✓ Copiado' : 'Copiar ruta'}
-            </button>
-            <button type="button" onClick={handleOpenInFinder} className="primary" title="Abrir en Finder">
-              Ver en Finder
-            </button>
-          </>
-        ) : (
-          <button type="button" className="primary" disabled>Ver en Finder</button>
-        )}
-        <button type="button" className="danger" onClick={onRemove} title="Eliminar">×</button>
-      </div>
-    </div>
-  );
-}
-
-interface CreditEditorProps {
-  credit: Credit;
-  eventType: 'xv' | 'wedding';
-  /** Color de texto del proyecto (se aplica a todos los créditos). */
-  projectTextColor?: string;
-  onChange: (credit: Credit) => void;
+interface ParagraphImporterProps {
   onProcessParagraph: (paragraph: string) => Promise<void>;
   aiLoading: boolean;
   aiProvider: AIProvider;
   aiApiKey: string;
-  onAiProviderChange: (p: AIProvider) => void;
-  onAiApiKeyChange: (k: string) => void;
+  onAiProviderChange: (provider: AIProvider) => void;
+  onAiApiKeyChange: (key: string) => void;
   providerLabels: Record<AIProvider, string>;
   providerRequiresKey: Record<AIProvider, boolean>;
 }
 
-export function CreditEditor({ credit, eventType, projectTextColor, onChange, onProcessParagraph, aiLoading, aiProvider, aiApiKey, onAiProviderChange, onAiApiKeyChange, providerLabels, providerRequiresKey }: CreditEditorProps) {
-  const allowed = TEMPLATES_BY_EVENT[eventType];
+export function ParagraphImporter({
+  onProcessParagraph,
+  aiLoading,
+  aiProvider,
+  aiApiKey,
+  onAiProviderChange,
+  onAiApiKeyChange,
+  providerLabels,
+  providerRequiresKey,
+}: ParagraphImporterProps) {
   const [paragraph, setParagraph] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const paragraphId = useId();
+  const providerId = useId();
+  const keyId = useId();
+  const requiresKey = providerRequiresKey[aiProvider];
 
-  const handleProcessParagraph = async () => {
+  const handleProcess = async () => {
     if (!paragraph.trim()) return;
     await onProcessParagraph(paragraph);
     setParagraph('');
   };
 
-  const requiresKey = providerRequiresKey[aiProvider];
-  const providerOptions = Object.entries(providerLabels).map(([key, label]) => (
-    <option key={key} value={key}>{label}</option>
-  ));
-
   return (
-    <div className="card">
-      <div className="ai-box">
-        <h3>✨ Agregar crédito desde un párrafo</h3>
-        <div className="ai-provider-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
-          <label style={{ fontSize: 12, color: '#8a8a8a', margin: 0 }}>Proveedor IA:</label>
-          <select
-            value={aiProvider}
-            onChange={(e) => onAiProviderChange(e.target.value as AIProvider)}
-            style={{ padding: '6px', borderRadius: '6px', border: '1px solid var(--line)', background: '#0a0a0a', color: '#fff', fontSize: 13 }}
-          >
-            {providerOptions}
-          </select>
-          {requiresKey && (
-            <>
-              <label style={{ fontSize: 12, color: '#8a8a8a', margin: 0 }}>API key:</label>
-              <input
-                type={showKey ? 'text' : 'password'}
-                value={aiApiKey}
-                onChange={(e) => onAiApiKeyChange(e.target.value)}
-                placeholder="sk-…"
-                style={{ padding: '6px', borderRadius: '6px', border: '1px solid var(--line)', background: '#0a0a0a', color: '#fff', fontSize: 13, minWidth: 140 }}
-              />
-              <button type="button" onClick={() => setShowKey(!showKey)} style={{ padding: '6px', fontSize: 12, background: 'transparent', border: 'none', color: '#4ade80', cursor: 'pointer' }}>
-                {showKey ? 'Ocultar' : 'Mostrar'}
-              </button>
-            </>
-          )}
+    <section className="panel importer" aria-labelledby="importer-title">
+      <div className="panel-head">
+        <div>
+          <span className="eyebrow">Importar</span>
+          <h2 id="importer-title">Agregar desde un párrafo</h2>
         </div>
-        <p className="small" style={{ margin: 0, marginBottom: 10 }}>
-          Pega el texto completo con los nombres y parentes separados por puntos, saltos de línea o guiones.
-        </p>
-        <textarea
-          value={paragraph}
-          onChange={(e) => setParagraph(e.target.value)}
-          placeholder="Ej: corte de honor Juan Josefo, Maria Antonieta; padrino de biblia Carlos Ruiz"
-          rows={3}
-        />
-        <div style={{ marginTop: 10, display: 'flex', gap: 8, flexDirection: 'column' }}>
-          <button className="primary" onClick={handleProcessParagraph} disabled={aiLoading || !paragraph.trim()}>
-            {aiLoading ? 'Procesando con IA…' : 'Procesar con IA'}
-          </button>
-          {aiLoading && (
-            <div className="ai-progress" style={{ marginTop: 8, height: 6, background: '#1a1a1a', borderRadius: 4, overflow: 'hidden', border: '1px solid #333' }}>
-              <div style={{ height: '100%', width: '100%', background: '#4ade80', borderRadius: 4, animation: 'aiPulse 1.5s infinite ease-in-out' }} />
-            </div>
-          )}
-          <button type="button" onClick={() => setParagraph('')} style={{ flex: 1 }}>Limpiar</button>
-        </div>
-        <p className="small" style={{ marginTop: 8 }}>
-          Configura tu proveedor y API key arriba. Ollama es local y no necesita key.
-        </p>
+        <span className="badge">Local primero · IA si hace falta</span>
       </div>
 
-      <div style={{ marginTop: 16 }} className="row">
-        <div className="field">
-          <label>Nombre</label>
+      <p className="muted importer-hint">
+        Pega el texto completo con nombres y parentescos separados por puntos, saltos de línea o
+        guiones. El parser local se ejecuta primero; la IA solo entra si no reconoce nada.
+      </p>
+
+      <label className="sr-only" htmlFor={paragraphId}>
+        Texto con nombres y parentescos
+      </label>
+      <textarea
+        id={paragraphId}
+        value={paragraph}
+        onChange={(event) => setParagraph(event.target.value)}
+        placeholder="Ej: corte de honor Juan Josefo, María Antonieta; padrino de biblia Carlos Ruiz"
+        rows={4}
+      />
+
+      <div className="importer-config">
+        <div className="field compact">
+          <label htmlFor={providerId}>Proveedor IA</label>
+          <select
+            id={providerId}
+            value={aiProvider}
+            onChange={(event) => onAiProviderChange(event.target.value as AIProvider)}
+          >
+            {Object.entries(providerLabels).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {requiresKey && (
+          <div className="field compact">
+            <label htmlFor={keyId}>API key</label>
+            <div className="key-row">
+              <input
+                id={keyId}
+                type={showKey ? 'text' : 'password'}
+                value={aiApiKey}
+                onChange={(event) => onAiApiKeyChange(event.target.value)}
+                placeholder="sk-…"
+                autoComplete="off"
+              />
+              <button type="button" className="ghost" onClick={() => setShowKey((value) => !value)}>
+                {showKey ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="importer-actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => void handleProcess()}
+            disabled={aiLoading || !paragraph.trim()}
+          >
+            <Sparkles size={16} />
+            {aiLoading ? 'Procesando…' : 'Procesar texto'}
+          </button>
+          <button type="button" className="ghost" onClick={() => setParagraph('')} disabled={!paragraph}>
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <p className="hint importer-note">
+        Ollama es local y no necesita key. La IA nunca agrega nombres que no estén en el texto.
+      </p>
+    </section>
+  );
+}
+
+interface CreditFieldsProps {
+  credit: Credit;
+  eventType: 'xv' | 'wedding';
+  projectTextColor?: string;
+  onChange: (credit: Credit) => void;
+}
+
+export function CreditFields({ credit, eventType, projectTextColor, onChange }: CreditFieldsProps) {
+  const allowed = TEMPLATES_BY_EVENT[eventType];
+
+  return (
+    <div className="credit-fields">
+      <div className="credit-fields-grid">
+        <div className="field field-wide">
+          <label htmlFor={`name-${credit.id}`}>Nombre</label>
           <input
+            id={`name-${credit.id}`}
             value={credit.name}
-            onChange={(e) => onChange({ ...credit, name: e.target.value })}
+            onChange={(event) => onChange({ ...credit, name: event.target.value })}
             placeholder="Ej. María García"
           />
         </div>
+
         <div className="field">
-          <label>Parentesco / categoría</label>
+          <label htmlFor={`relationship-${credit.id}`}>Parentesco / categoría</label>
           <input
+            id={`relationship-${credit.id}`}
             value={credit.relationship}
-            onChange={(e) => onChange({ ...credit, relationship: e.target.value })}
+            onChange={(event) => onChange({ ...credit, relationship: event.target.value })}
             placeholder="Ej. Madre / Chambelán / Padrino de Biblia"
           />
         </div>
-      </div>
-      <div className="row" style={{ marginTop: 10 }}>
+
         <div className="field">
-          <label>Plantilla de animación</label>
+          <label htmlFor={`template-${credit.id}`}>Plantilla de animación</label>
           <select
+            id={`template-${credit.id}`}
             value={credit.template}
-            onChange={(e) => onChange({ ...credit, template: e.target.value as TemplateId })}
+            onChange={(event) => onChange({ ...credit, template: event.target.value as TemplateId })}
           >
-            {allowed.map((t) => (
-              <option key={t} value={t}>{TEMPLATE_LABELS[t]}</option>
+            {allowed.map((template) => (
+              <option key={template} value={template}>
+                {TEMPLATE_LABELS[template]}
+              </option>
             ))}
           </select>
-          <div className="small">Solo plantillas válidas para {eventType === 'xv' ? 'XV' : 'Boda'} se muestran.</div>
+          <span className="hint">Solo se muestran las plantillas del tipo de evento.</span>
         </div>
-        <div className="field" style={{ flexGrow: 0, flexShrink: 0, flexBasis: '170px' }}>
-          <label>Duración (segundos)</label>
-          <input
-            type="number"
-            min="4"
-            max="8"
-            step="1"
-            value={credit.duration}
-            onChange={(e) => {
-              const v = Math.max(4, Math.min(8, Number(e.target.value) || 5));
-              onChange({ ...credit, duration: v });
-            }}
-          />
+
+        <div className="field field-duration">
+          <label htmlFor={`duration-${credit.id}`}>Duración</label>
+          <div className="duration-row">
+            <input
+              id={`duration-${credit.id}`}
+              type="number"
+              min="4"
+              max="8"
+              step="1"
+              value={credit.duration}
+              onChange={(event) => {
+                const value = Math.max(4, Math.min(8, Number(event.target.value) || 5));
+                onChange({ ...credit, duration: value });
+              }}
+            />
+            <span className="hint">4–8 s</span>
+          </div>
         </div>
       </div>
 
-      <div className="credit-design-row">
-        <div className="credit-preview-col">
-          <label>Vista previa</label>
-          <CreditPreview
-            template={credit.template}
-            name={credit.name || 'Nombre'}
-            relationship={credit.relationship || 'Parentesco'}
-            duration={credit.duration}
-            textColor={projectTextColor}
-          />
-        </div>
+      <div className="credit-preview-col">
+        <span className="field-label">Vista previa</span>
+        <CreditPreview
+          template={credit.template}
+          name={credit.name || 'Nombre'}
+          relationship={credit.relationship || 'Parentesco'}
+          duration={credit.duration}
+          textColor={projectTextColor}
+        />
+      </div>
+    </div>
+  );
+}
+
+interface CreditOutputProps {
+  credit: Credit;
+  onOpenInFinder: (path: string) => void;
+}
+
+export function CreditOutput({ credit, onOpenInFinder }: CreditOutputProps) {
+  const [copied, setCopied] = useState(false);
+  const path = credit.outputPath ?? '';
+
+  if (!path) return null;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(path);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // El portapapeles puede estar bloqueado; no es un error del proyecto.
+    }
+  };
+
+  return (
+    <div className="credit-output">
+      <span className="credit-output-name">
+        <span className="credit-output-label">ARCHIVO</span>
+        {path.split('/').pop()}
+      </span>
+      <div className="credit-output-actions">
+        <button type="button" className="ghost" onClick={() => void handleCopy()}>
+          <Copy size={14} />
+          {copied ? 'Copiado' : 'Copiar ruta'}
+        </button>
+        <button type="button" className="ghost" onClick={() => onOpenInFinder(path)}>
+          <ExternalLink size={14} />
+          Ver en Finder
+        </button>
       </div>
     </div>
   );
