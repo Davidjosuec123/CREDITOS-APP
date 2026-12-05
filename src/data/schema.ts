@@ -11,6 +11,8 @@ export interface Credit {
   order: number;
   outputPath?: string;
   hasSurname?: boolean;
+  /** Color sólido del texto (#RRGGBB). Si falta, se usa el de la plantilla. */
+  textColor?: string;
 }
 
 export interface Event {
@@ -32,6 +34,7 @@ export interface TemplateProps {
   blur: number; // px (0-10) from Blur curve
   letterSpacingEm: number; // em units for CSS letter-spacing
   scale: number; // 1..1.06 zoom after Fade On
+  textColor: string; // #RRGGBB del texto
 }
 
 export interface RenderJob {

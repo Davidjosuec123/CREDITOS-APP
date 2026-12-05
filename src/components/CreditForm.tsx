@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import type { Credit, TemplateId } from '../data/schema';
 import { TEMPLATES_BY_EVENT, TEMPLATE_LABELS } from '../data/schema';
+import { DEFAULT_TEXT_COLOR } from '../data/colors';
+import { getTemplate } from '../templates/registry';
 import type { AIProvider } from '../lib/ai';
+import { ColorPicker } from './ColorPicker';
+import { CreditPreview } from './CreditPreview';
 
 interface CreditFormProps {
   credit: Credit;
@@ -111,6 +115,7 @@ export function CreditEditor({ credit, eventType, onChange, onProcessParagraph, 
   const providerOptions = Object.entries(providerLabels).map(([key, label]) => (
     <option key={key} value={key}>{label}</option>
   ));
+  const defaultTextColor = getTemplate(credit.template)?.defaultTextColor ?? DEFAULT_TEXT_COLOR;
 
   return (
     <div className="card">
@@ -211,6 +216,24 @@ export function CreditEditor({ credit, eventType, onChange, onProcessParagraph, 
             }}
           />
         </div>
+      </div>
+
+      <div className="credit-design-row">
+        <div className="credit-preview-col">
+          <label>Vista previa</label>
+          <CreditPreview
+            template={credit.template}
+            name={credit.name || 'Nombre'}
+            relationship={credit.relationship || 'Parentesco'}
+            duration={credit.duration}
+            textColor={credit.textColor}
+          />
+        </div>
+        <ColorPicker
+          value={credit.textColor}
+          defaultColor={defaultTextColor}
+          onChange={(textColor) => onChange({ ...credit, textColor })}
+        />
       </div>
     </div>
   );
