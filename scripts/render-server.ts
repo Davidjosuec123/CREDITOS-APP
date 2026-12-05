@@ -228,7 +228,7 @@ app.post('/api/render/stream', async (req, res) => {
               name: credit.name,
               relationship: credit.relationship,
               duration: credit.duration,
-              textColor: credit.textColor,
+              textColor: event.textColor,
             },
             outputLocation: outputPath,
           });

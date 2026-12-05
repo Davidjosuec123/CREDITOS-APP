@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import type { Credit, TemplateId } from '../data/schema';
 import { TEMPLATES_BY_EVENT, TEMPLATE_LABELS } from '../data/schema';
-import { DEFAULT_TEXT_COLOR } from '../data/colors';
-import { getTemplate } from '../templates/registry';
 import type { AIProvider } from '../lib/ai';
-import { ColorPicker } from './ColorPicker';
 import { CreditPreview } from './CreditPreview';
 
 interface CreditFormProps {
@@ -89,6 +86,8 @@ export function CreditForm({
 interface CreditEditorProps {
   credit: Credit;
   eventType: 'xv' | 'wedding';
+  /** Color de texto del proyecto (se aplica a todos los créditos). */
+  projectTextColor?: string;
   onChange: (credit: Credit) => void;
   onProcessParagraph: (paragraph: string) => Promise<void>;
   aiLoading: boolean;
@@ -100,7 +99,7 @@ interface CreditEditorProps {
   providerRequiresKey: Record<AIProvider, boolean>;
 }
 
-export function CreditEditor({ credit, eventType, onChange, onProcessParagraph, aiLoading, aiProvider, aiApiKey, onAiProviderChange, onAiApiKeyChange, providerLabels, providerRequiresKey }: CreditEditorProps) {
+export function CreditEditor({ credit, eventType, projectTextColor, onChange, onProcessParagraph, aiLoading, aiProvider, aiApiKey, onAiProviderChange, onAiApiKeyChange, providerLabels, providerRequiresKey }: CreditEditorProps) {
   const allowed = TEMPLATES_BY_EVENT[eventType];
   const [paragraph, setParagraph] = useState('');
   const [showKey, setShowKey] = useState(false);
@@ -115,7 +114,6 @@ export function CreditEditor({ credit, eventType, onChange, onProcessParagraph, 
   const providerOptions = Object.entries(providerLabels).map(([key, label]) => (
     <option key={key} value={key}>{label}</option>
   ));
-  const defaultTextColor = getTemplate(credit.template)?.defaultTextColor ?? DEFAULT_TEXT_COLOR;
 
   return (
     <div className="card">
@@ -226,14 +224,9 @@ export function CreditEditor({ credit, eventType, onChange, onProcessParagraph, 
             name={credit.name || 'Nombre'}
             relationship={credit.relationship || 'Parentesco'}
             duration={credit.duration}
-            textColor={credit.textColor}
+            textColor={projectTextColor}
           />
         </div>
-        <ColorPicker
-          value={credit.textColor}
-          defaultColor={defaultTextColor}
-          onChange={(textColor) => onChange({ ...credit, textColor })}
-        />
       </div>
     </div>
   );

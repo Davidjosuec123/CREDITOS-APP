@@ -94,7 +94,16 @@ function downloadJson(name: string, json: string): void {
 
 export function loadEventFromText(text: string): Event | null {
   try {
-    return JSON.parse(text) as Event;
+    const parsed = JSON.parse(text) as Event;
+    // Compatibilidad: proyectos antiguos guardaban el color por crédito.
+    // Ahora el color es del proyecto; se adopta el primero que exista.
+    if (!parsed.textColor) {
+      const legacy = parsed.credits?.find(
+        (credit) => typeof (credit as { textColor?: unknown }).textColor === 'string',
+      ) as { textColor?: string } | undefined;
+      if (legacy?.textColor) parsed.textColor = legacy.textColor;
+    }
+    return parsed;
   } catch {
     return null;
   }

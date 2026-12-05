@@ -3,7 +3,9 @@ import type { Event, Credit, EventType } from '../data/schema';
 import { newCredit, newEvent, eventSlug } from '../data/schema';
 import { defaultTemplateForEventType } from '../templates/registry';
 import { saveEvent, loadEventFromText } from '../data/storage';
+import { DEFAULT_TEXT_COLOR, TEMPLATE_DEFAULT_TEXT_COLOR } from '../data/colors';
 import { CreditEditor, CreditForm } from './CreditForm';
+import { ColorPicker } from './ColorPicker';
 import { ReviewScreen, type ReviewItem } from './ReviewScreen';
 import type { ParsedCredit, AIProvider, AIProviderConfig } from '../lib/ai';
 import { PROVIDER_LABELS, PROVIDER_REQUIRES_KEY } from '../lib/ai';
@@ -387,6 +389,9 @@ export function EventEditor() {
 
   if (!current) return <div className="app">No hay evento seleccionado.</div>;
 
+  const projectDefaultTextColor =
+    TEMPLATE_DEFAULT_TEXT_COLOR[defaultTemplateForEventType(current.type)] ?? DEFAULT_TEXT_COLOR;
+
   return (
     <div className="app">
       <div className="header">
@@ -414,6 +419,18 @@ export function EventEditor() {
         <input
           value={current.name}
           onChange={(e) => updateEvent({ name: e.target.value })}
+        />
+      </div>
+
+      <div className="card">
+        <h2>Color del texto del proyecto</h2>
+        <div className="small" style={{ marginBottom: 4 }}>
+          Este color se aplica a todos los créditos del proyecto.
+        </div>
+        <ColorPicker
+          value={current.textColor}
+          defaultColor={projectDefaultTextColor}
+          onChange={(textColor) => updateEvent({ textColor })}
         />
       </div>
 
@@ -450,6 +467,7 @@ export function EventEditor() {
             <CreditEditor
               credit={credit}
               eventType={current.type}
+              projectTextColor={current.textColor}
               onChange={(c) => updateCredit(credit.id, c)}
               onProcessParagraph={handleAiParseBatch}
               aiLoading={processingAI}

@@ -11,8 +11,6 @@ export interface Credit {
   order: number;
   outputPath?: string;
   hasSurname?: boolean;
-  /** Color sólido del texto (#RRGGBB). Si falta, se usa el de la plantilla. */
-  textColor?: string;
 }
 
 export interface Event {
@@ -22,6 +20,8 @@ export interface Event {
   createdAt: string;
   updatedAt: string;
   credits: Credit[];
+  /** Color sólido del texto para todos los créditos (#RRGGBB). Si falta, se usa el de la plantilla. */
+  textColor?: string;
 }
 
 export interface TemplateProps {
